@@ -140,6 +140,40 @@ function isDurationOrEndDateField(key: string): boolean {
   );
 }
 
+function isPercentField(key: string): boolean {
+  return key.startsWith("ty_le_") || key === "muc_phat_vi_pham";
+}
+
+/** "7.5" -> "7,5%", "" -> ""; trả null nếu không phải số 0–100 (tối đa 2 chữ số thập phân) để bỏ qua phím vừa gõ. */
+function toPercentValue(input: string): string | null {
+  const n = input.replace(/[%\s]/g, "").replace(".", ",");
+  if (!n) return "";
+  return /^\d{1,3}(,\d{0,2})?$/.test(n) && parseFloat(n.replace(",", ".")) <= 100 ? `${n}%` : null;
+}
+
+// Gợi ý chia đợt theo tổng thời gian thanh toán: [hết tháng, % giá trị]. Không phải mức luật định.
+const PAYMENT_PRESETS: Record<number, [number, number][]> = {
+  1: [[1, 100]],
+  3: [[1, 30], [2, 30], [3, 40]],
+  6: [[2, 30], [4, 30], [6, 40]],
+  9: [[3, 30], [6, 30], [9, 40]],
+  12: [[3, 20], [6, 25], [9, 25], [12, 30]],
+};
+
+function buildPaymentSchedule(months: number): string {
+  return PAYMENT_PRESETS[months]
+    .map(
+      ([month, percent], i, all) =>
+        `Đợt ${i + 1} (hết tháng ${month}): ${percent}% giá trị hợp đồng, sau khi nghiệm thu ${i === all.length - 1 ? "hoàn thành" : "khối lượng"}.`,
+    )
+    .join("\n");
+}
+
+const WARRANTY_PRESETS: Record<string, number[]> = {
+  bao_hanh_cong_trinh: [12, 24, 36],
+  bao_hanh_thiet_bi: [6, 12, 24],
+};
+
 function isMoneyField(key: string, label?: string): boolean {
   const k = key.toLowerCase();
   const l = (label ?? "").toLowerCase();
@@ -1759,11 +1793,97 @@ export default function NewContractPage() {
     const smallInput =
       "w-full h-9 px-2.5 rounded-md border border-line-strong bg-surface text-xs text-fg placeholder:text-muted focus:outline-none focus:border-primary";
 
+    const presetButtons = (months: number[], toValue: (m: number) => string) => (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {months.map((m) => (
+          <button
+            key={m}
+            type="button"
+            onClick={() => setField(toValue(m))}
+            className="px-2.5 py-1 rounded-sm border border-primary/30 bg-surface hover:bg-selected text-xs font-semibold text-primary cursor-pointer transition-colors"
+          >
+            {m} tháng
+          </button>
+        ))}
+      </div>
+    );
+
+    // Ô bảo hành -> chọn nhanh số tháng, vẫn gõ tay được
+    if (f.key in WARRANTY_PRESETS) {
+      return (
+        <div className="flex flex-col gap-1.5">
+          {fieldLabel}
+          {presetButtons(WARRANTY_PRESETS[f.key], (m) => `${m} tháng`)}
+          <input
+            ref={(el) => {
+              inputRefs.current[f.key] = el;
+            }}
+            aria-label={f.label}
+            required
+            value={val}
+            onFocus={() => setFocusedVar(f.key)}
+            onKeyDown={(e) => handleVariableKeyDown(f.key, e)}
+            onChange={(e) => setField(e.target.value)}
+            placeholder="VD: 12 tháng"
+            className={smallInput}
+          />
+          {f.key === "bao_hanh_cong_trinh" && (
+            <p className="text-[11px] text-muted">
+              Tham khảo mức tối thiểu: 24 tháng (cấp đặc biệt, cấp I), 12 tháng (cấp còn lại) theo Điều 32 Nghị định
+              207/2026/NĐ-CP.
+            </p>
+          )}
+        </div>
+      );
+    }
+
+    // Ô tỷ lệ -> chỉ nhập số, đơn vị % tự gắn
+    if (isPercentField(f.key)) {
+      const num = val.replace(/%$/, "");
+      return (
+        <div className="flex flex-col gap-1.5">
+          {fieldLabel}
+          <div className="flex items-center gap-2">
+            <input
+              ref={(el) => {
+                inputRefs.current[f.key] = el;
+              }}
+              aria-label={f.label}
+              required
+              inputMode="decimal"
+              value={num}
+              onFocus={() => setFocusedVar(f.key)}
+              onKeyDown={(e) => handleVariableKeyDown(f.key, e)}
+              onChange={(e) => {
+                const next = toPercentValue(e.target.value);
+                if (next !== null) setField(next);
+              }}
+              onBlur={() => {
+                if (val.endsWith(",%")) setField(val.replace(",%", "%"));
+              }}
+              placeholder="VD: 5"
+              className={smallInput}
+            />
+            <span aria-hidden="true" className="text-sm font-semibold text-fg">
+              %
+            </span>
+          </div>
+          {f.key === "muc_phat_vi_pham" && parseFloat(num.replace(",", ".")) > 8 && (
+            <p className="text-[11px] text-danger">
+              Quan hệ thương mại: mức phạt không quá 8% (Điều 301 Luật Thương mại 2005).
+            </p>
+          )}
+        </div>
+      );
+    }
+
     // Nội dung dài (phạm vi công việc, đợt thanh toán...) -> ô nhiều dòng, Enter để xuống dòng
     if (LONG_TEXT_FIELDS.has(f.key)) {
       return (
         <div className="flex flex-col gap-1.5">
           {fieldLabel}
+          {f.key === "cac_dot_thanh_toan" &&
+            presetButtons(Object.keys(PAYMENT_PRESETS).map(Number), buildPaymentSchedule)}
           <textarea
             ref={(el) => {
               inputRefs.current[f.key] = el;
