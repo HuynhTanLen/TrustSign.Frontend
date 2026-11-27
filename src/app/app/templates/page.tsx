@@ -43,7 +43,6 @@ import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
-import { Table } from "@/components/ui/table";
 import { useToast } from "@/components/ui/toast";
 
 const SECTION_META: {
@@ -108,6 +107,7 @@ export default function TemplatesPage() {
   const { data, error, isLoading, reload, mutate } = useApi("templates", templatesApi.list);
 
   const [search, setSearch] = React.useState("");
+  const [expandedVarIds, setExpandedVarIds] = React.useState<Record<string, boolean>>({});
   const [categoryFilter, setCategoryFilter] = React.useState<string>("all");
   const [activeTab, setActiveTab] = React.useState<"saved" | "library" | "builder">("saved");
   const [editingId, setEditingId] = React.useState<string | null>(null);
@@ -478,93 +478,124 @@ export default function TemplatesPage() {
           }
           icon={FileText}
           actions={
-            <div className="w-56 [&_label]:sr-only">
+            <div className="w-64 [&_label]:sr-only">
               <Input
                 label="Tìm mẫu"
-                placeholder="Tìm theo tên mẫu"
+                placeholder="Tìm theo tên mẫu..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 leftIcon={<Search />}
               />
             </div>
           }
-          bodyClassName="p-0"
         >
-          <Table
-            bare
-            loading={isLoading}
-            rows={rows}
-            getRowKey={(t) => t.id}
-            empty={
-              <div className="p-4">
-                <EmptyState
-                  icon={<FileText />}
-                  title={
-                    search
-                      ? "Không có mẫu khớp từ khóa"
-                      : "Chưa có mẫu riêng nào trong danh sách doanh nghiệp"
-                  }
-                  description={`Bấm 'Dùng ngay' hoặc 'Tùy chỉnh' ở ${REFERENCE_TEMPLATES.length} mẫu trong kho mẫu xây dựng để lưu mẫu cho doanh nghiệp.`}
+          {isLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  className="h-72 rounded-sm border border-[#E6E4DC] bg-[#F5F4EF]/50 animate-pulse p-4"
                 />
-              </div>
-            }
-            columns={[
-              {
-                key: "name",
-                header: "Tên mẫu hợp đồng",
-                primary: true,
-                render: (t) => <span className="font-semibold">{t.name}</span>,
-              },
-              {
-                key: "vars",
-                header: "Các mục thông tin tự động hỏi khi lập hợp đồng",
-                render: (t) => (
-                  <span className="flex flex-wrap gap-1 py-2 whitespace-normal">
-                    {t.variables.map((v) => (
-                      <span
-                        key={v}
-                        className="inline-flex items-center px-2 py-0.5 rounded-sm bg-selected text-primary text-xs font-medium"
+              ))}
+            </div>
+          ) : rows.length === 0 ? (
+            <EmptyState
+              icon={<FileText />}
+              title={
+                search
+                  ? "Không có mẫu khớp từ khóa"
+                  : "Chưa có mẫu riêng nào trong danh sách doanh nghiệp"
+              }
+              description={`Bấm 'Dùng ngay' hoặc 'Tùy chỉnh' ở ${REFERENCE_TEMPLATES.length} mẫu trong kho mẫu xây dựng để lưu mẫu cho doanh nghiệp.`}
+            />
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {rows.map((t) => {
+                const isExpanded = Boolean(expandedVarIds[t.id]);
+                const maxVisible = 4;
+                const visibleVars = isExpanded ? t.variables : t.variables.slice(0, maxVisible);
+                const hiddenCount = Math.max(0, t.variables.length - maxVisible);
+
+                return (
+                  <div
+                    key={t.id}
+                    className="flex flex-col justify-between gap-3 p-4 rounded-sm border border-[#E6E4DC] bg-[#F5F4EF]/50 hover:border-[#1B4332]/50 transition-colors"
+                  >
+                    <div className="flex flex-col gap-2.5">
+                      <ContractThumbnail title={t.name} compact />
+
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <Badge className="bg-[#EFF5E8] text-[#1B4332]">
+                          {t.variables.length} trường thông tin
+                        </Badge>
+                        <span className="text-[11px] font-medium text-[#2E3B33]/80 tabular-nums">
+                          {formatDateTime(t.updatedAt)}
+                        </span>
+                      </div>
+
+                      <h3 className="text-sm font-bold text-[#1A2922] leading-snug line-clamp-2">
+                        {t.name}
+                      </h3>
+
+                      {t.variables.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          {visibleVars.map((v) => (
+                            <span
+                              key={v}
+                              className="inline-flex items-center px-2 py-0.5 rounded-sm bg-[#EFF5E8] border border-[#DCE6D5] text-[#1B4332] text-[11px] font-medium"
+                            >
+                              {VARIABLE_LABELS[v] ?? v.replace(/_/g, " ")}
+                            </span>
+                          ))}
+                          {hiddenCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedVarIds((prev) => ({
+                                  ...prev,
+                                  [t.id]: !prev[t.id],
+                                }))
+                              }
+                              className="inline-flex items-center px-2 py-0.5 rounded-sm bg-white border border-[#E6E4DC] text-[#1B4332] hover:border-[#1B4332]/40 text-[11px] font-semibold cursor-pointer transition-colors"
+                            >
+                              {isExpanded ? "Thu gọn" : `+${hiddenCount} mục khác`}
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-3 border-t border-[#E6E4DC] flex items-center gap-2">
+                      <Link href={`/app/contracts/new?templateId=${t.id}`} className="flex-1">
+                        <Button variant="primary" className="w-full text-xs">
+                          Soạn hợp đồng
+                        </Button>
+                      </Link>
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        aria-label={`Sửa mẫu ${t.name}`}
+                        disabled={isLoadingEdit}
+                        onClick={() => handleEdit(t)}
                       >
-                        {VARIABLE_LABELS[v] ?? v.replace(/_/g, " ")}
-                      </span>
-                    ))}
-                  </span>
-                ),
-              },
-              {
-                key: "updated",
-                header: "Cập nhật",
-                render: (t) => <span className="text-muted">{formatDateTime(t.updatedAt)}</span>,
-              },
-              {
-                key: "actions",
-                header: "",
-                align: "right",
-                render: (t) => (
-                  <div className="inline-flex items-center gap-1.5">
-                    <Link href={`/app/contracts/new?templateId=${t.id}`}>
-                      <Button variant="primary">Soạn hợp đồng</Button>
-                    </Link>
-                    <Button
-                      variant="ghost"
-                      aria-label={`Sửa mẫu ${t.name}`}
-                      disabled={isLoadingEdit}
-                      onClick={() => handleEdit(t)}
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      aria-label={`Xóa mẫu ${t.name}`}
-                      onClick={() => setDeleteTarget(t)}
-                    >
-                      <Trash2 className="w-4 h-4 text-danger" />
-                    </Button>
+                        <Pencil className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        aria-label={`Xóa mẫu ${t.name}`}
+                        onClick={() => setDeleteTarget(t)}
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-danger" />
+                      </Button>
+                    </div>
                   </div>
-                ),
-              },
-            ]}
-          />
+                );
+              })}
+            </div>
+          )}
         </Card>
       ))}
 
