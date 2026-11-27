@@ -24,6 +24,7 @@ import { Tabs } from "@/components/ui/tabs";
 
 const FILTER_TABS: { id: string; label: string; status: ContractStatus | "" }[] = [
   { id: "all", label: "Tất cả", status: "" },
+  { id: "approval", label: "Chờ duyệt", status: "PendingApproval" },
   { id: "pending", label: "Chờ ký", status: "Pending" },
   { id: "signing", label: "Đang ký", status: "Signing" },
   { id: "completed", label: "Đã hoàn tất", status: "Completed" },

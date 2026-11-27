@@ -153,9 +153,12 @@ export const contractsApi = {
     return apiFetch<void>(`/api/contracts/${encodeURIComponent(id)}/cancel`, { method: "POST" });
   },
 
-  /** Tạo bản Nháp từ mẫu kèm người nhận trong một lần gọi: người nhận sai thì backend không lưu gì. */
+  /**
+   * Tạo bản Nháp từ mẫu kèm người nhận trong một lần gọi: người nhận sai thì backend không lưu gì.
+   * `content` là nội dung soạn một lần (mẫu trong kho hoặc mẫu đã chỉnh), không được lưu thành mẫu doanh nghiệp.
+   */
   createFromTemplate(
-    templateId: string,
+    source: { templateId: string } | { content: string },
     title: string,
     values: Record<string, string>,
     signers: NewSigner[],
@@ -163,7 +166,7 @@ export const contractsApi = {
     if (USE_MOCK) return mockResponse({ contractId: mockDb.contractDetails[0].id });
     return apiFetch(`/api/contracts/from-template`, {
       method: "POST",
-      body: JSON.stringify({ templateId, title, values, signers: toSignerPayload(signers) }),
+      body: JSON.stringify({ ...source, title, values, signers: toSignerPayload(signers) }),
     });
   },
 
@@ -182,6 +185,21 @@ export const contractsApi = {
     return apiFetch<void>(`/api/contracts/${encodeURIComponent(id)}/signers`, {
       method: "PUT",
       body: JSON.stringify({ signers: toSignerPayload(signers) }),
+    });
+  },
+
+  /** Nhân viên trình hợp đồng Nháp cho chủ doanh nghiệp hoặc quản lý hợp đồng duyệt. */
+  submit(id: string): Promise<void> {
+    if (USE_MOCK) return mockResponse(undefined);
+    return apiFetch<void>(`/api/contracts/${encodeURIComponent(id)}/submit`, { method: "POST" });
+  },
+
+  /** Người duyệt trả hợp đồng đang chờ duyệt về Nháp kèm lý do. */
+  returnForRevision(id: string, reason: string): Promise<void> {
+    if (USE_MOCK) return mockResponse(undefined);
+    return apiFetch<void>(`/api/contracts/${encodeURIComponent(id)}/return`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
     });
   },
 

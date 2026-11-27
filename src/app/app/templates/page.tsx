@@ -33,6 +33,7 @@ import {
 } from "@/lib/contract-format";
 import { ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
+import { useWorkspace } from "@/lib/workspace-context";
 import { formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -105,6 +106,8 @@ export default function TemplatesPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { data, error, isLoading, reload, mutate } = useApi("templates", templatesApi.list);
+  // Backend chỉ cho chủ doanh nghiệp và quản lý hợp đồng thêm, sửa, xóa mẫu; nhân viên xem và dùng.
+  const canManage = useWorkspace().currentRole !== "Employee";
 
   const [search, setSearch] = React.useState("");
   const [expandedVarIds, setExpandedVarIds] = React.useState<Record<string, boolean>>({});
@@ -130,7 +133,6 @@ export default function TemplatesPage() {
   });
 
   const [isSaving, setIsSaving] = React.useState(false);
-  const [isQuickUsingId, setIsQuickUsingId] = React.useState<string | null>(null);
   const [isLoadingEdit, setIsLoadingEdit] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<TemplateSummary | null>(null);
   const [isDeleting, setIsDeleting] = React.useState(false);
@@ -178,38 +180,6 @@ export default function TemplatesPage() {
     setClauses(bp.clauses.map((c) => ({ ...c })));
     setActiveTab("builder");
     toast(`Đã nạp mẫu "${bp.name}" vào trình thiết kế.`, "info");
-  };
-
-  /** Bấm "Dùng ngay" trên mẫu tham khảo: Lưu vào danh sách mẫu DN (nếu chưa có) và chuyển thẳng sang Soạn hợp đồng */
-  const handleQuickUseReference = async (bp: ContractBlueprint) => {
-    setIsQuickUsingId(bp.id);
-    try {
-      const compiled = buildFormattedContractFromBlueprint(bp);
-      // Chỉ dùng lại mẫu đã lưu khi nội dung trùng khớp bản chuẩn hiện tại, tránh mở nhầm bản cũ cùng tên
-      const sameName = (data ?? []).filter(
-        (t) => t.name.trim().toLowerCase() === bp.name.trim().toLowerCase(),
-      );
-      for (const t of sameName) {
-        const detail = await templatesApi.get(t.id);
-        if (detail.content.trim() === compiled.trim()) {
-          router.push(`/app/contracts/new?templateId=${t.id}`);
-          return;
-        }
-      }
-      const created = await templatesApi.create({
-        name: bp.name,
-        content: compiled,
-      });
-      mutate((list) => [created, ...list]);
-      router.push(`/app/contracts/new?templateId=${created.id}`);
-    } catch (err) {
-      toast(
-        err instanceof ApiError ? err.message : "Không thể khởi tạo mẫu hợp đồng.",
-        "error",
-      );
-    } finally {
-      setIsQuickUsingId(null);
-    }
   };
 
   const addFieldToSection = (section: FieldSection, rawLabel: string) => {
@@ -360,15 +330,17 @@ export default function TemplatesPage() {
         title="Thư viện & Thiết kế Mẫu hợp đồng"
         description={`Tham khảo ${REFERENCE_TEMPLATES.length} mẫu hợp đồng xây dựng hoặc tự thêm mục thông tin — hệ thống tự động dàn trang chuẩn pháp lý A4 mà không cần dùng ký tự {}`}
         actions={
-          <Button
-            variant="primary"
-            leftIcon={<FilePenLine className="w-4 h-4" aria-hidden="true" />}
-            onClick={() => {
-              loadBlueprintToBuilder(REFERENCE_TEMPLATES[0]);
-            }}
-          >
-            Thiết kế mẫu mới
-          </Button>
+          canManage ? (
+            <Button
+              variant="primary"
+              leftIcon={<FilePenLine className="w-4 h-4" aria-hidden="true" />}
+              onClick={() => {
+                loadBlueprintToBuilder(REFERENCE_TEMPLATES[0]);
+              }}
+            >
+              Thiết kế mẫu mới
+            </Button>
+          ) : undefined
         }
       />
 
@@ -380,7 +352,9 @@ export default function TemplatesPage() {
             { id: "library", label: `Kho mẫu xây dựng (${REFERENCE_TEMPLATES.length})` },
             { id: "builder", label: editingId ? "Đang sửa mẫu" : "Trình thiết kế mẫu" },
           ] as const
-        ).map((tab) => (
+        )
+          .filter((tab) => canManage || tab.id !== "builder")
+          .map((tab) => (
           <button
             key={tab.id}
             type="button"
@@ -446,19 +420,20 @@ export default function TemplatesPage() {
                     type="button"
                     variant="primary"
                     className="flex-1 text-xs"
-                    isLoading={isQuickUsingId === bp.id}
-                    onClick={() => handleQuickUseReference(bp)}
+                    onClick={() => router.push(`/app/contracts/new?templateId=ref:${bp.id}`)}
                   >
                     Dùng ngay
                   </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="text-xs"
-                    onClick={() => loadBlueprintToBuilder(bp)}
-                  >
-                    Tùy chỉnh
-                  </Button>
+                  {canManage && (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      className="text-xs"
+                      onClick={() => loadBlueprintToBuilder(bp)}
+                    >
+                      Tùy chỉnh
+                    </Button>
+                  )}
                 </div>
               </div>
             ))}
@@ -506,7 +481,11 @@ export default function TemplatesPage() {
                   ? "Không có mẫu khớp từ khóa"
                   : "Chưa có mẫu riêng nào trong danh sách doanh nghiệp"
               }
-              description={`Bấm 'Dùng ngay' hoặc 'Tùy chỉnh' ở ${REFERENCE_TEMPLATES.length} mẫu trong kho mẫu xây dựng để lưu mẫu cho doanh nghiệp.`}
+              description={
+                canManage
+                  ? `Bấm 'Tùy chỉnh' ở một trong ${REFERENCE_TEMPLATES.length} mẫu trong kho mẫu xây dựng rồi lưu lại thành mẫu của doanh nghiệp.`
+                  : "Chủ doanh nghiệp hoặc quản lý hợp đồng là người lưu mẫu. Bạn vẫn soạn được hợp đồng từ kho mẫu xây dựng."
+              }
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -571,25 +550,29 @@ export default function TemplatesPage() {
                           Soạn hợp đồng
                         </Button>
                       </Link>
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        aria-label={`Sửa mẫu ${t.name}`}
-                        disabled={isLoadingEdit}
-                        onClick={() => handleEdit(t)}
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        aria-label={`Xóa mẫu ${t.name}`}
-                        onClick={() => setDeleteTarget(t)}
-                      >
-                        <Trash2 className="w-3.5 h-3.5 text-danger" />
-                      </Button>
+                      {canManage && (
+                        <>
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            aria-label={`Sửa mẫu ${t.name}`}
+                            disabled={isLoadingEdit}
+                            onClick={() => handleEdit(t)}
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-label={`Xóa mẫu ${t.name}`}
+                            onClick={() => setDeleteTarget(t)}
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-danger" />
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </div>
                 );

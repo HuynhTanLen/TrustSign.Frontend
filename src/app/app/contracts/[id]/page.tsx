@@ -18,6 +18,7 @@ import {
   MapPin,
   PencilLine,
   Send,
+  Undo2,
   ShieldCheck,
   UserCheck,
   XCircle,
@@ -27,6 +28,7 @@ import { ROOT_CA_URL } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api";
 import { USE_MOCK } from "@/lib/mock";
 import { useApi } from "@/lib/use-api";
+import { useWorkspace } from "@/lib/workspace-context";
 import { formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -78,6 +80,7 @@ const SIGNER_STATUS_CONFIG: Record<
 export default function ContractDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { toast } = useToast();
+  const isEmployee = useWorkspace().currentRole === "Employee";
   const {
     data: contract,
     error,
@@ -152,6 +155,27 @@ export default function ContractDetailPage() {
     }
   };
 
+  const [confirmSubmit, setConfirmSubmit] = React.useState(false);
+  const [returnOpen, setReturnOpen] = React.useState(false);
+  const [returnReason, setReturnReason] = React.useState("");
+  const [isReviewing, setIsReviewing] = React.useState(false);
+
+  const runApprovalStep = async (step: () => Promise<void>, done: string) => {
+    setIsReviewing(true);
+    try {
+      await step();
+      setConfirmSubmit(false);
+      setReturnOpen(false);
+      setReturnReason("");
+      toast(done, "success");
+      reload();
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : "Không thực hiện được thao tác.", "error");
+    } finally {
+      setIsReviewing(false);
+    }
+  };
+
   const handleDownload = async () => {
     if (USE_MOCK) {
       toast("Dữ liệu mẫu thử nghiệm không có file PDF vật lý.", "info");
@@ -206,9 +230,18 @@ export default function ContractDetailPage() {
     );
   }
 
+  const awaitingApproval = contract.status === "PendingApproval";
   const canCancel =
-    contract.status === "Draft" || contract.status === "Pending" || contract.status === "Signing";
-  const canSend = contract.status === "Draft" && contract.signers.length > 0;
+    contract.status === "Draft" || awaitingApproval || contract.status === "Pending" || contract.status === "Signing";
+  const isReady = contract.status === "Draft" && contract.signers.length > 0;
+  const canSubmit = isEmployee && isReady;
+  const canSend = !isEmployee && (isReady || awaitingApproval);
+  // Lần trình/trả gần nhất là "trả lại" thì nhắc người soạn lý do ngay trên đầu trang.
+  const lastReview = contract.events
+    .filter((e) => e.title === "Trình duyệt hợp đồng" || e.title === "Trả lại hợp đồng")
+    .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))[0];
+  const returnedNote =
+    contract.status === "Draft" && lastReview?.title === "Trả lại hợp đồng" ? lastReview.detail : null;
   const currentSigner = contract.signers.find((s) => s.status === "Current");
 
   const handleRemind = async () => {
@@ -268,8 +301,8 @@ export default function ContractDetailPage() {
           <div className="flex items-center gap-2.5">
             {contract.status === "Draft" && (
               <Link href={`/app/contracts/new?draft=${encodeURIComponent(contract.id)}`}>
-                <Button variant={canSend ? "secondary" : "primary"} leftIcon={<PencilLine className="w-4 h-4" />}>
-                  {canSend ? "Sửa người nhận" : "Tiếp tục soạn"}
+                <Button variant={isReady ? "secondary" : "primary"} leftIcon={<PencilLine className="w-4 h-4" />}>
+                  {isReady ? "Sửa người nhận" : "Tiếp tục soạn"}
                 </Button>
               </Link>
             )}
@@ -279,7 +312,17 @@ export default function ContractDetailPage() {
                 leftIcon={<Send className="w-4 h-4" />}
                 onClick={() => setConfirmSend(true)}
               >
-                Gửi hợp đồng đi ký
+                {awaitingApproval ? "Duyệt và gửi ký" : "Gửi hợp đồng đi ký"}
+              </Button>
+            )}
+            {canSubmit && (
+              <Button variant="primary" leftIcon={<Send className="w-4 h-4" />} onClick={() => setConfirmSubmit(true)}>
+                Trình duyệt
+              </Button>
+            )}
+            {!isEmployee && awaitingApproval && (
+              <Button variant="secondary" leftIcon={<Undo2 className="w-4 h-4" />} onClick={() => setReturnOpen(true)}>
+                Trả lại
               </Button>
             )}
             {contract.status === "Completed" && (
@@ -304,6 +347,23 @@ export default function ContractDetailPage() {
           </div>
         }
       />
+
+      {(awaitingApproval || returnedNote) && (
+        <div role="status" className="rounded-md border border-line bg-strip px-4 py-3 text-sm text-fg">
+          {returnedNote ? (
+            <>
+              <p className="font-semibold">{returnedNote}</p>
+              <p className="mt-1 text-muted">
+                Bạn sửa được người nhận và ô ký rồi trình lại. Nếu sai nội dung, hãy hủy hợp đồng này và soạn bản mới.
+              </p>
+            </>
+          ) : isEmployee ? (
+            "Hợp đồng đang chờ chủ doanh nghiệp hoặc quản lý hợp đồng duyệt và gửi ký."
+          ) : (
+            `${contract.creatorName} trình hợp đồng này. Kiểm tra nội dung và người nhận rồi chọn Duyệt và gửi ký hoặc Trả lại.`
+          )}
+        </div>
+      )}
 
       {/* NỘI DUNG 2 CỘT */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -682,7 +742,7 @@ export default function ContractDetailPage() {
       <Dialog
         open={confirmSend}
         onClose={() => setConfirmSend(false)}
-        title="Gửi hợp đồng nháp đi ký"
+        title={awaitingApproval ? "Duyệt và gửi hợp đồng đi ký" : "Gửi hợp đồng nháp đi ký"}
         footer={
           <>
             <Button variant="secondary" onClick={() => setConfirmSend(false)} disabled={isSending}>
@@ -718,6 +778,65 @@ export default function ContractDetailPage() {
             helperText="Sau thời gian này, các bên chưa ký sẽ không thể truy cập link để ký tên."
           />
         </div>
+      </Dialog>
+
+      <Dialog
+        open={confirmSubmit}
+        onClose={() => setConfirmSubmit(false)}
+        title="Trình hợp đồng để duyệt"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setConfirmSubmit(false)} disabled={isReviewing}>
+              Hủy
+            </Button>
+            <Button
+              variant="primary"
+              isLoading={isReviewing}
+              onClick={() => runApprovalStep(() => contractsApi.submit(id), "Đã trình hợp đồng để duyệt.")}
+            >
+              Trình duyệt
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-fg leading-relaxed">
+          Trong lúc chờ duyệt, bạn không sửa được người nhận và ô ký. Chủ doanh nghiệp hoặc quản lý hợp đồng sẽ chọn hạn ký rồi gửi đi.
+        </p>
+      </Dialog>
+
+      <Dialog
+        open={returnOpen}
+        onClose={() => setReturnOpen(false)}
+        title="Trả lại hợp đồng"
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setReturnOpen(false)} disabled={isReviewing}>
+              Hủy
+            </Button>
+            <Button
+              variant="primary"
+              isLoading={isReviewing}
+              disabled={!returnReason.trim()}
+              onClick={() =>
+                runApprovalStep(
+                  () => contractsApi.returnForRevision(id, returnReason.trim()),
+                  "Đã trả hợp đồng về cho người soạn.",
+                )
+              }
+            >
+              Trả lại
+            </Button>
+          </>
+        }
+      >
+        <Input
+          label="Lý do trả lại"
+          required
+          maxLength={500}
+          value={returnReason}
+          onChange={(e) => setReturnReason(e.target.value)}
+          helperText="Người soạn chỉ sửa được người nhận và ô ký. Sai nội dung thì họ phải hủy và soạn bản mới."
+        />
       </Dialog>
 
       {/* MODAL CẢNH BÁO HẠN MỨC */}

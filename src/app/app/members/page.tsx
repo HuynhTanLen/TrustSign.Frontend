@@ -498,8 +498,8 @@ export default function MembersPage() {
             value={inviteRole}
             onChange={(e) => setInviteRole(e.target.value as TenantRole)}
             options={[
-              { value: "Employee", label: "Nhân viên (Thực hiện ký theo phân công)" },
-              { value: "ContractManager", label: "Quản lý hợp đồng (Tạo mẫu & điều phối)" },
+              { value: "Employee", label: "Nhân viên (Soạn hợp đồng, trình duyệt trước khi gửi ký)" },
+              { value: "ContractManager", label: "Quản lý hợp đồng (Quản lý mẫu, duyệt và gửi hợp đồng)" },
               { value: "TenantOwner", label: "Chủ doanh nghiệp (Toàn quyền quản trị & thanh toán)" },
             ]}
           />

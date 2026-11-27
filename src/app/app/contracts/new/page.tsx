@@ -864,7 +864,8 @@ export default function NewContractPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
-  const { user, activeTenantId } = useWorkspace();
+  const { user, activeTenantId, currentRole } = useWorkspace();
+  const needsApproval = currentRole === "Employee";
   const templates = useApi("templates", templatesApi.list);
   const tenants = useApi("tenants:mine", tenantsApi.mine);
   const currentTenantApi = useApi("tenants:current", tenantsApi.getCurrent);
@@ -1587,20 +1588,13 @@ export default function NewContractPage() {
       const res = await contractsApi.upload(file, title.trim(), signers);
       contractId = res.contractId;
     } else {
-      let realTemplateId = selectedChoice;
-      const compiledContent = mergedBlueprint?.compiledContent ?? templateDetail?.content ?? "";
-      if (
+      // Mẫu trong kho hoặc mẫu đã chỉnh thì gửi thẳng nội dung, không thêm mẫu vào danh sách của doanh nghiệp.
+      const isOneOff =
         selectedChoice.startsWith("ref:") ||
         extraFields.length > 0 ||
         removedFieldKeys.length > 0 ||
-        customClauses !== null
-      ) {
-        const createdTpl = await templatesApi.create({
-          name: title.trim(),
-          content: compiledContent,
-        });
-        realTemplateId = createdTpl.id;
-      }
+        customClauses !== null;
+      const compiledContent = mergedBlueprint?.compiledContent ?? templateDetail?.content ?? "";
       const normalizedValues: Record<string, string> = {};
       for (const [k, v] of Object.entries(values)) {
         // Dấu xuống dòng đầu để nội dung nhiều dòng nằm dưới nhãn trong PDF, giống bản xem trước.
@@ -1611,7 +1605,7 @@ export default function NewContractPage() {
             : v;
       }
       const res = await contractsApi.createFromTemplate(
-        realTemplateId,
+        isOneOff ? { content: compiledContent } : { templateId: selectedChoice },
         title.trim(),
         normalizedValues,
         signers,
@@ -1651,11 +1645,13 @@ export default function NewContractPage() {
     setIsSending(true);
     try {
       const contractId = await ensureDraftAndSigners();
-      await contractsApi.send(contractId, new Date(dueAt).toISOString());
-      toast(
-        "Đã gửi email xác nhận ký hợp đồng cho Chủ doanh nghiệp (Lượt #1).",
-        "success",
-      );
+      if (needsApproval) {
+        await contractsApi.submit(contractId);
+        toast("Đã trình hợp đồng cho chủ doanh nghiệp hoặc quản lý duyệt.", "success");
+      } else {
+        await contractsApi.send(contractId, new Date(dueAt).toISOString());
+        toast("Đã gửi email mời ký tới người đầu tiên trong danh sách.", "success");
+      }
       router.push(`/app/contracts/${contractId}`);
     } catch (err) {
       setConfirmOpen(false);
@@ -1679,7 +1675,7 @@ export default function NewContractPage() {
             : "Gói dịch vụ đã hết hạn. Hợp đồng đã được lưu ở trạng thái Nháp.",
         );
       } else {
-        toast(err instanceof ApiError ? err.message : "Không gửi được hợp đồng.", "error");
+        toast(err instanceof ApiError ? err.message : needsApproval ? "Không trình duyệt được hợp đồng." : "Không gửi được hợp đồng.", "error");
       }
     } finally {
       setIsSending(false);
@@ -3366,7 +3362,7 @@ export default function NewContractPage() {
                     disabled={isSavingDraft}
                   >
                     <Send className="w-4 h-4" aria-hidden="true" />
-                    Gửi Email xác nhận ký
+                    {needsApproval ? "Trình duyệt" : "Gửi Email xác nhận ký"}
                   </Button>
                 </div>
               </div>
@@ -3380,20 +3376,28 @@ export default function NewContractPage() {
       <Dialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        title="Gửi Email xác nhận ký cho Chủ doanh nghiệp"
+        title={needsApproval ? "Trình hợp đồng để duyệt" : "Gửi Email xác nhận ký"}
         footer={
           <>
             <Button variant="secondary" onClick={() => setConfirmOpen(false)} disabled={isSending}>
               Hủy
             </Button>
             <Button variant="primary" onClick={handleSend} isLoading={isSending}>
-              Xác nhận gửi
+              {needsApproval ? "Trình duyệt" : "Xác nhận gửi"}
             </Button>
           </>
         }
       >
         <p className="text-sm text-fg leading-relaxed">
-          Hệ thống sẽ khóa nội dung hợp đồng <span className="font-semibold">{title}</span> bằng mã băm SHA-256, trừ <strong>01 lượt hợp đồng</strong> trong hạn mức gói cước, và gửi <strong>Email xác nhận ký kèm OTP</strong> đến Chủ doanh nghiệp (<strong>{signers[0]?.email}</strong>) trước. Sau khi Chủ doanh nghiệp ký xong, hệ thống sẽ tự động gửi tiếp cho Đối tác.
+          {needsApproval ? (
+            <>
+              Hợp đồng <span className="font-semibold">{title}</span> sẽ chuyển sang <strong>Chờ duyệt</strong>. Chủ doanh nghiệp hoặc quản lý hợp đồng chọn hạn ký rồi gửi đi; trong lúc chờ, bạn không sửa được người nhận và ô ký.
+            </>
+          ) : (
+            <>
+              Hệ thống sẽ khóa nội dung hợp đồng <span className="font-semibold">{title}</span> bằng mã băm SHA-256, trừ <strong>01 lượt hợp đồng</strong> trong hạn mức gói cước, và gửi <strong>Email xác nhận ký kèm OTP</strong> đến người đầu tiên (<strong>{signers[0]?.email}</strong>). Người sau nhận email khi tới lượt.
+            </>
+          )}
         </p>
       </Dialog>
 

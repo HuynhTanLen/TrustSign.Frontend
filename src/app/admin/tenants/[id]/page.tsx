@@ -20,6 +20,7 @@ import { Table } from "@/components/ui/table";
 
 const CONTRACT_STATUS_META: { status: ContractStatus; label: string }[] = [
   { status: "Draft", label: "Nháp" },
+  { status: "PendingApproval", label: "Chờ duyệt" },
   { status: "Pending", label: "Chờ ký" },
   { status: "Signing", label: "Đang ký" },
   { status: "Completed", label: "Hoàn tất" },
