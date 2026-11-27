@@ -17,6 +17,7 @@ import {
 import { verifyApi, type VerifyResult } from "@/lib/api/verify";
 import { USE_MOCK } from "@/lib/mock";
 import { formatDateTime } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/error-state";
@@ -60,7 +61,7 @@ export default function VerifyPage() {
     }
   };
 
-  const outcome = result
+  const base = result
     ? {
         Valid: {
           icon: ShieldCheck,
@@ -82,6 +83,22 @@ export default function VerifyPage() {
         },
       }[result.outcome]
     : null;
+
+  const outcome =
+    base && result?.outcome === "Valid" && result.changedAfterSigning
+      ? {
+          icon: ShieldAlert,
+          title: "Chữ ký hợp lệ, nhưng file đã được lưu lại sau khi ký",
+          text: "Nội dung các trang không đổi. File có phần ghi thêm sau chữ ký cuối, thường do phần mềm đọc PDF lưu lại. Nên dùng bản nhận qua email.",
+          className: "bg-amber-50 text-amber-900 border-amber-300 ring-4 ring-amber-500/10",
+        }
+      : base && result?.outcome === "Valid" && result.matchedBy === "FileHash"
+        ? {
+            ...base,
+            title: "File khớp với bản đã lưu trên hệ thống",
+            text: "File này không có chữ ký số (ký trước khi hệ thống dùng PAdES). Hệ thống xác nhận file trùng mã băm SHA-256 với bản đã lưu.",
+          }
+        : base;
 
   return (
     <div className="min-h-screen flex flex-col bg-page text-fg">
@@ -218,6 +235,17 @@ export default function VerifyPage() {
                   </p>
                 )}
                 <p className="text-xs sm:text-sm mt-1.5 opacity-90 leading-relaxed">{outcome.text}</p>
+                {result.contractStatus && (
+                  <p className="flex flex-wrap items-center gap-2 text-xs sm:text-sm mt-2.5 font-semibold">
+                    Trạng thái hợp đồng hiện tại: <Badge contractStatus={result.contractStatus} />
+                    <span>
+                      {result.signedCount}/{result.signerCount} người đã ký
+                      {result.signatures.length > 0 && result.signatures.length < (result.signerCount ?? 0)
+                        ? `. File này mới có ${result.signatures.length} chữ ký.`
+                        : ""}
+                    </span>
+                  </p>
+                )}
               </div>
             </div>
 
