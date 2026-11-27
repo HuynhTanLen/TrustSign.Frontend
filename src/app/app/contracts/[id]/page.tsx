@@ -354,7 +354,9 @@ export default function ContractDetailPage() {
             <>
               <p className="font-semibold">{returnedNote}</p>
               <p className="mt-1 text-muted">
-                Bạn sửa được người nhận và ô ký rồi trình lại. Nếu sai nội dung, hãy hủy hợp đồng này và soạn bản mới.
+                {isEmployee
+                  ? "Bạn sửa được người nhận và ô ký rồi trình lại. Nếu sai nội dung, hãy hủy hợp đồng này và soạn bản mới."
+                  : "Người soạn sửa được người nhận và ô ký rồi trình lại. Sai nội dung thì phải hủy và soạn bản mới."}
               </p>
             </>
           ) : isEmployee ? (

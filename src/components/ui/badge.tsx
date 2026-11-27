@@ -82,9 +82,10 @@ export function Badge({
     ? contractBadges[contractStatus]
     : subscriptionStatus
     ? subscriptionBadges[subscriptionStatus]
-    : { tone: tone ?? ("draft" as const), label: "" };
+    : undefined;
 
-  const activeTone = tone ?? resolved.tone;
+  // Không có trạng thái lẫn tone thì màu do className quyết định; thêm màu mặc định sẽ đè chữ trắng lên nền nhạt.
+  const activeTone = tone ?? resolved?.tone;
   const showDot = dot ?? false;
   const shouldPulse = pulse ?? false;
 
@@ -94,7 +95,7 @@ export function Badge({
         "inline-flex items-center rounded-sm font-semibold ring-1 ring-inset whitespace-nowrap select-none",
         "transition-colors duration-150",
         sizes[size],
-        tones[activeTone],
+        activeTone && tones[activeTone],
         className,
       )}
       {...props}
@@ -113,7 +114,7 @@ export function Badge({
           />
         </span>
       )}
-      <span className="truncate">{children ?? resolved.label}</span>
+      <span className="truncate">{children ?? resolved?.label}</span>
     </span>
   );
 }

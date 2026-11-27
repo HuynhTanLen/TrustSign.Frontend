@@ -878,7 +878,7 @@ export default function TemplatesPage() {
               <div className="mt-6 pt-4 border-t border-neutral-200 grid grid-cols-2 gap-4 text-center font-sans text-[10px] text-neutral-700">
                 <div>
                   <p className="font-bold uppercase text-black">ĐẠI DIỆN BÊN A</p>
-                  <p className="italic text-neutral-500">(Chủ doanh nghiệp duyệt & ký số)</p>
+                  <p className="italic text-neutral-500">(Đại diện Bên A ký số)</p>
                   <div className="h-12" />
                 </div>
                 <div>

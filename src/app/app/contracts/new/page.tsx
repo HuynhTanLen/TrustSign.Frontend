@@ -81,7 +81,7 @@ const SIGNER_BOX_STYLES = [
 
 const STEPS = [
   "Nguồn & Điền hợp đồng",
-  "Người ký (Chủ DN & Đối tác)",
+  "Người ký (Bên A & Đối tác)",
   "Đặt vị trí ô ký",
   "Kiểm tra & gửi",
 ];
@@ -870,6 +870,9 @@ export default function NewContractPage() {
   const tenants = useApi("tenants:mine", tenantsApi.mine);
   const currentTenantApi = useApi("tenants:current", tenantsApi.getCurrent);
   const currentTenant = currentTenantApi.data;
+  const members = useApi("tenants:members", tenantsApi.getMembers);
+  // Người ký Bên A là người đại diện, tức chủ tham gia sớm nhất (người tạo doanh nghiệp), không phải người đang soạn.
+  const representative = members.data?.find((m) => m.role === "TenantOwner");
 
   const activeTenant = React.useMemo(
     () => tenants.data?.find((t) => t.id === activeTenantId) ?? tenants.data?.[0],
@@ -916,14 +919,7 @@ export default function NewContractPage() {
   const [file, setFile] = React.useState<File | null>(null);
   const [uploadedTotalPages, setUploadedTotalPages] = React.useState(1);
   const [signers, setSigners] = React.useState<NewSigner[]>([
-    {
-      fullName: user.fullName || "",
-      email: user.email || "",
-      role: "Signer",
-      phone: user.phoneNumber || "",
-      title: user.jobTitle || "",
-      ...defaultBoxForOrder(0, 2),
-    },
+    { fullName: "", email: "", role: "Signer", phone: "", title: "", ...defaultBoxForOrder(0, 2) },
     { fullName: "", email: "", role: "Signer", phone: "", title: "", organization: "", ...defaultBoxForOrder(1, 2) },
   ]);
   const [activeSignerIndex, setActiveSignerIndex] = React.useState(0);
@@ -1401,7 +1397,9 @@ export default function NewContractPage() {
 
   const goToSignersStep = () => {
     const company = currentTenant ?? activeTenant;
-    const repA = values["dai_dien_ben_a"] || company?.representativeName || user.fullName || "";
+    const repA = values["dai_dien_ben_a"] || company?.representativeName || representative?.fullName || "";
+    // Hồ sơ cá nhân của người đang soạn chỉ dùng được khi chính họ là người đại diện.
+    const self = representative?.userId === user.id ? user : null;
     const repB =
       values["dai_dien_ben_b"] || values["ho_ten_nhan_vien"] || values["ten_ben_b"] || "";
 
@@ -1411,10 +1409,10 @@ export default function NewContractPage() {
         next[0] = {
           ...next[0],
           fullName: repA || next[0].fullName,
-          email: next[0].email || company?.contactEmail || user.email || "",
-          phone: next[0].phone || company?.phone || user.phoneNumber || "",
+          email: next[0].email || representative?.email || company?.contactEmail || "",
+          phone: next[0].phone || company?.phone || self?.phoneNumber || "",
           organization: next[0].organization || company?.name || "",
-          title: next[0].title || company?.representativeTitle || user.jobTitle || "",
+          title: next[0].title || company?.representativeTitle || self?.jobTitle || "",
           role: next[0].role ?? "Signer",
         };
       }
@@ -2838,7 +2836,7 @@ export default function NewContractPage() {
                       : s.role === "Cc"
                         ? "Nhận bản sao Cc (Không có lượt ký, nhận email khi hoàn tất)"
                         : i === 0
-                          ? "Lượt 1 · Chủ doanh nghiệp (Bên A) — Ký số trước"
+                          ? "Lượt 1 · Đại diện Bên A — Ký số trước"
                           : i === 1
                             ? "Lượt 2 · Đối tác (Bên B) — Ký sau khi Bên A duyệt/ký"
                             : `Lượt ${i + 1} · Người ký ${i + 1}`;
@@ -2910,7 +2908,7 @@ export default function NewContractPage() {
                           ]}
                         />
                         <Input
-                          label={i === 0 ? "Họ tên Chủ doanh nghiệp / Đại diện Bên A" : "Họ và tên"}
+                          label={i === 0 ? "Họ tên người đại diện Bên A" : "Họ và tên"}
                           required
                           value={s.fullName}
                           onChange={(e) => updateSigner(i, { fullName: e.target.value })}
@@ -3031,7 +3029,7 @@ export default function NewContractPage() {
                                 {s.role === "Coordinator"
                                   ? `Điều phối: ${s.fullName} (ô ký cho bên đối tác)`
                                   : idx === 0
-                                    ? `Chủ DN: ${s.fullName}`
+                                    ? `Bên A: ${s.fullName}`
                                     : `Đối tác: ${s.fullName}`}
                               </p>
                               <p className="text-xs text-muted truncate">{s.email}</p>

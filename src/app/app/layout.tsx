@@ -19,6 +19,7 @@ import {
   Settings,
   Shield,
   Tag,
+  Users,
 } from "lucide-react";
 
 function AppLayoutShell({
@@ -83,11 +84,14 @@ function AppLayoutShell({
   const activeTenantInfo =
     user?.tenants?.find((t) => t.id === selectedTenantId) ?? user?.tenants?.[0];
 
-  // Navigation M1 + M2 + M3 (Mô hình 1 tài khoản = 1 doanh nghiệp duy nhất):
+  // Mời, đổi vai trò và xóa thành viên chỉ dành cho chủ doanh nghiệp nên chỉ chủ thấy mục Thành viên.
   const nav: ShellNavItem[] = [
     { href: "/app", label: "Tổng quan", icon: LayoutDashboard, exact: true },
     { href: "/app/contracts", label: "Hợp đồng", icon: FileText },
     { href: "/app/templates", label: "Mẫu hợp đồng", icon: FilePenLine },
+    ...(currentRole === "TenantOwner"
+      ? [{ href: "/app/members", label: "Thành viên", icon: Users }]
+      : []),
     { href: "/app/billing", label: "Gói và thanh toán", icon: CreditCard },
   ];
 
