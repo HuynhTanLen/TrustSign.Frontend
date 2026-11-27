@@ -1,4 +1,5 @@
 import { apiFetch, setAccessToken } from "@/lib/api";
+import { clearAllAutosaves } from "@/lib/contract-autosave";
 
 export interface UserTenantDto {
   id: string;
@@ -130,6 +131,7 @@ export const authApi = {
       });
     } finally {
       setAccessToken(null);
+      clearAllAutosaves();
     }
   },
 

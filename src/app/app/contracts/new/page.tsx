@@ -41,6 +41,7 @@ import {
   type TemplateFieldItem,
 } from "@/lib/contract-format";
 import { useWorkspace } from "@/lib/workspace-context";
+import { autosaveKey, clearAutosave, loadAutosave, writeAutosave, type ContractAutosave } from "@/lib/contract-autosave";
 import { ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { formatDateTime } from "@/lib/format";
@@ -889,6 +890,8 @@ export default function NewContractPage() {
   const [newFieldSection, setNewFieldSection] = React.useState<FieldSection | "clause">("transaction");
 
   const [rawValues, setValues] = React.useState<Record<string, string>>({});
+  /** Giá trị mặc định đã nạp cùng mẫu, để biết người dùng đã sửa gì chưa */
+  const [loadedDefaults, setLoadedDefaults] = React.useState<Record<string, string>>({});
   /** Lựa chọn phụ của ô nhập ghép (loại hàng hóa của Thông số, nơi giao nhận) — không nằm trong nội dung hợp đồng */
   const [fieldChoice, setFieldChoice] = React.useState<Record<string, string>>({});
   /** Thông số kỹ thuật theo từng đơn vị hàng (phần tử 0 = chiếc 1 hoặc bộ thông số chung) */
@@ -1029,11 +1032,13 @@ export default function NewContractPage() {
           defaults[k] = company.representativeTitle;
         } else if (k === "sdt_ben_a" && (company?.phone || user.phoneNumber)) {
           defaults[k] = company?.phone || user.phoneNumber || "";
+        } else if (k === "email_ben_a") {
+          defaults[k] = company?.contactEmail || user.email || "";
         }
       }
       return defaults;
     },
-    [currentTenant, activeTenant, user.fullName, user.phoneNumber],
+    [currentTenant, activeTenant, user.fullName, user.phoneNumber, user.email],
   );
 
   // Khi chọn mẫu (mẫu tham khảo hoặc mẫu DB) -> nạp nội dung & tự điền ngày hôm nay + thông tin Bên A
@@ -1071,6 +1076,7 @@ export default function NewContractPage() {
         setRemovedFieldKeys([]);
         setCustomClauses(null);
         setValues(smartDefaults);
+        setLoadedDefaults(smartDefaults);
         setFieldChoice({});
         setSpecUnits([]);
 
@@ -1097,6 +1103,7 @@ export default function NewContractPage() {
           setRemovedFieldKeys([]);
           setCustomClauses(null);
           setValues(smartDefaults);
+          setLoadedDefaults(smartDefaults);
           setFieldChoice({});
           setSpecUnits([]);
 
@@ -1175,6 +1182,83 @@ export default function NewContractPage() {
   const totalTemplatePages = Math.max(1, contractPages.length);
   const maxPageLimit =
     source === "upload" ? Math.max(1, uploadedTotalPages) : totalTemplatePages;
+
+  // Tự lưu nội dung đang soạn từ mẫu (file PDF tải lên thì không lưu được, chỉ cảnh báo khi rời trang).
+  const storageKey = autosaveKey(user.id, activeTenantId);
+  // Bản lưu của lần soạn trước: còn chờ Khôi phục / Bỏ thì chưa ghi đè.
+  const [savedWork, setSavedWork] = React.useState(() => (resumeDraftId ? null : loadAutosave(storageKey)));
+  const [restoring, setRestoring] = React.useState<ContractAutosave | null>(null);
+
+  const hasTemplateEdits = React.useMemo(() => {
+    if (source !== "template" || !templateDetail) return false;
+    return (
+      title !== templateDetail.name ||
+      extraFields.length > 0 ||
+      removedFieldKeys.length > 0 ||
+      customClauses !== null ||
+      specUnits.length > 0 ||
+      Object.entries(rawValues).some(([k, v]) => v !== (loadedDefaults[k] ?? "")) ||
+      signers.slice(1).some((s) => s.fullName || s.email)
+    );
+  }, [source, templateDetail, loadedDefaults, title, extraFields, removedFieldKeys, customClauses, specUnits, rawValues, signers]);
+  const hasUnsavedWork = !createdDraftId && (hasTemplateEdits || (source === "upload" && file !== null));
+
+  React.useEffect(() => {
+    if (savedWork || createdDraftId || !hasTemplateEdits || !templateDetail) return;
+    writeAutosave(storageKey, {
+      selectedChoice: templateDetail.id,
+      title,
+      rawValues,
+      fieldChoice,
+      specUnits,
+      extraFields,
+      removedFieldKeys,
+      customClauses,
+      endDateIso,
+      signers,
+    });
+  }, [savedWork, createdDraftId, hasTemplateEdits, templateDetail, storageKey, title, rawValues, fieldChoice, specUnits, extraFields, removedFieldKeys, customClauses, endDateIso, signers]);
+
+  React.useEffect(() => {
+    if (!hasUnsavedWork) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasUnsavedWork]);
+
+  // Chờ mẫu nạp xong (nạp mẫu sẽ đặt lại các ô về mặc định) rồi mới ghi đè bằng bản đã lưu.
+  React.useEffect(() => {
+    if (!restoring || templateDetail?.id !== restoring.selectedChoice) return;
+    Promise.resolve().then(() => {
+      restoring.extraFields.forEach((f) => registerVariableLabel(f.key, f.label));
+      setTitle(restoring.title);
+      setValues(restoring.rawValues);
+      setFieldChoice(restoring.fieldChoice);
+      setSpecUnits(restoring.specUnits);
+      setExtraFields(restoring.extraFields);
+      setRemovedFieldKeys(restoring.removedFieldKeys);
+      setCustomClauses(restoring.customClauses);
+      setEndDateIso(restoring.endDateIso);
+      setSigners(restoring.signers);
+      setRestoring(null);
+      setSavedWork(null);
+    });
+  }, [restoring, templateDetail]);
+
+  const handleRestore = () => {
+    if (!savedWork) return;
+    setSource("template");
+    setStep(0);
+    setCreatedDraftId(null);
+    setSelectedChoice(savedWork.selectedChoice);
+    setRestoring(savedWork);
+  };
+
+  const handleDiscardSaved = () => {
+    clearAutosave(storageKey);
+    setRestoring(null);
+    setSavedWork(null);
+  };
 
   const handleRemoveField = (key: string, label: string) => {
     if ((mergedBlueprint?.orderedFields.length ?? 0) <= 1) {
@@ -1535,6 +1619,8 @@ export default function NewContractPage() {
       contractId = res.contractId;
     }
     setCreatedDraftId(contractId);
+    // Máy chủ đã giữ bản nháp. Không đụng vào bản lưu cũ còn chờ người dùng quyết định.
+    if (!savedWork) clearAutosave(storageKey);
     return contractId;
   };
 
@@ -2382,6 +2468,30 @@ export default function NewContractPage() {
           Nội dung hợp đồng đã được khóa khi tạo bản nháp (mã băm SHA-256 cố định). Ở đây bạn chỉ sửa người nhận,
           vị trí ô ký và hạn ký. Muốn sửa nội dung, hãy hủy bản nháp và tạo hợp đồng mới.
         </p>
+      )}
+      {savedWork && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-strip px-4 py-3"
+        >
+          <p className="text-sm text-fg">
+            Có nội dung đang soạn “{savedWork.title}” lúc {formatDateTime(new Date(savedWork.savedAt).toISOString())}.
+            Chọn Khôi phục hoặc Bỏ để tiếp tục tự lưu.
+          </p>
+          <div className="flex gap-2">
+            {/* Chờ thông tin doanh nghiệp tải xong: lúc đó mẫu được nạp lại và sẽ đè lên bản vừa khôi phục */}
+            <Button
+              variant="primary"
+              onClick={handleRestore}
+              isLoading={restoring !== null || tenants.isLoading || currentTenantApi.isLoading}
+            >
+              Khôi phục
+            </Button>
+            <Button variant="secondary" onClick={handleDiscardSaved}>
+              Bỏ
+            </Button>
+          </div>
+        </div>
       )}
       <Stepper step={step} />
 
