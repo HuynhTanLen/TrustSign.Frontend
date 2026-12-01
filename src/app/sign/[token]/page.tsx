@@ -499,7 +499,13 @@ function SignContent() {
         confirmLabel={`Từ chối ${verb}`}
         onClose={() => setDeclining(false)}
         onConfirm={async (reason) => {
-          await signingApi.decline(token, reason);
+          try {
+            await signingApi.decline(token, reason);
+          } catch (err) {
+            // Phiên OTP hết hạn sau 30 phút: phải báo cho người nhận, nếu không nút bấm như không có tác dụng.
+            toast(err instanceof ApiError ? err.message : "Không từ chối được. Thử lại.", "error");
+            return;
+          }
           setDeclining(false);
           setFinalState("Declined");
         }}
