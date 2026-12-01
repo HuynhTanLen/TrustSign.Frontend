@@ -28,6 +28,16 @@ import { templatesApi, type TemplateDetail } from "@/lib/api/templates";
 import { tenantsApi } from "@/lib/api/tenants";
 import {
   buildFormattedContractFromBlueprint,
+  canBeConsortium,
+  consortiumFields,
+  consortiumSize,
+  consortiumSignature,
+  MAX_SEPARATE_SIGNERS,
+  isConsortiumKey,
+  isContractDocument,
+  MAX_CONSORTIUM_MEMBERS,
+  memberOfKey,
+  splitCover,
   CONTRACT_PRICE_TYPES,
   LONG_TEXT_FIELDS,
   normalizeTemplateStructure,
@@ -40,6 +50,8 @@ import {
   type TemplateClauseItem,
   type TemplateFieldItem,
 } from "@/lib/contract-format";
+import { ConsortiumSignatures, ContractCover, ContractLine } from "@/components/contract-cover";
+import { buildSkeleton, dropFields, isSkeleton, parseSkeleton, skeletonCover, skeletonFields } from "@/lib/contract-skeleton";
 import { useWorkspace } from "@/lib/workspace-context";
 import { autosaveKey, clearAutosave, loadAutosave, writeAutosave, type ContractAutosave } from "@/lib/contract-autosave";
 import { ApiError } from "@/lib/api";
@@ -56,7 +68,7 @@ import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { PdfPageViewer, countPdfPages } from "@/components/pdf-page-viewer";
 
-const MAX_SIGNERS = 5;
+const MAX_SIGNERS = 6;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const PDF_PAGE_WIDTH = 595;
 const PDF_PAGE_HEIGHT = 842;
@@ -496,7 +508,11 @@ function defaultBoxForOrder(
  * để khi bấm chuyển trang sẽ hiển thị đúng nội dung từng trang và đặt khối Ký tên ở trang cuối.
  */
 function splitContractIntoA4Pages(structuredTemplate: string, title: string): string[][] {
-  const rawLines = structuredTemplate.replace(/\r\n/g, "\n").split("\n");
+  // Hợp đồng có bìa: trang 1 là bìa, phần thân phân trang như thường.
+  const { cover, body } = splitCover(structuredTemplate);
+  if (cover) return [cover, ...splitContractIntoA4Pages(body, title)];
+
+  const rawLines = body.replace(/\r\n/g, "\n").split("\n");
   const normalizedTitle = (title || "").trim().toUpperCase();
 
   // Loại bỏ dòng Quốc hiệu / Tiêu ngữ / Tiêu đề trùng lặp ở đầu (trước Mục I) vì Trang 1 đã có phần Header căn giữa chuẩn
@@ -505,7 +521,7 @@ function splitContractIntoA4Pages(structuredTemplate: string, title: string): st
     const trimmed = line.trim();
     if (!trimmed) return seenFirstSection;
     const upper = trimmed.toUpperCase();
-    if (/^(I+\.|ĐIỀU\s+\d+|-\s+)/i.test(trimmed)) {
+    if (/^(PHẦN\s+\d|I+\.|ĐIỀU\s+\d+|-\s+)/i.test(trimmed)) {
       seenFirstSection = true;
     }
     if (!seenFirstSection) {
@@ -669,11 +685,16 @@ function InteractiveContractPaper({
   const clampedPage = isPaginatedMode
     ? Math.max(1, Math.min(totalPages, pageNumber))
     : 1;
-  const activeLines = isPaginatedMode
-    ? (pages[clampedPage - 1] ?? pages[0] ?? [])
-    : pages.flatMap((p) => p);
+  const { cover } = splitCover(structuredTemplate);
+  const onCoverPage = Boolean(cover) && isPaginatedMode && clampedPage === 1;
+  const activeLines = onCoverPage
+    ? []
+    : isPaginatedMode
+      ? (pages[clampedPage - 1] ?? pages[0] ?? [])
+      : pages.slice(cover ? 1 : 0).flatMap((p) => p);
   const showHeader = !isPaginatedMode || clampedPage === 1;
   const showSignatureBlock = !isPaginatedMode || clampedPage === totalPages;
+  const consortium = consortiumSignature(structuredTemplate);
 
   const renderLineWithTokens = (line: string, lineIdx: number) => {
     const parts = line.split(/(\{\{[a-zA-Z0-9_]+\}\})/g);
@@ -748,14 +769,21 @@ function InteractiveContractPaper({
               </p>
             </div>
 
-            <div className="text-center my-2.5">
-              <p className="font-bold text-[14px] uppercase text-[#1f5fa8]">
-                {title.trim() || "HỢP ĐỒNG GIAO DỊCH"}
-              </p>
-              <p className="text-[10.5px] text-slate-500 mt-0.5">
-                Ngày lập: {values["ngay_hieu_luc"] || isoToVnDate(toIsoDateInput(new Date()))}
-              </p>
-            </div>
+            {cover ? (
+              <>
+                <ContractCover lines={cover} renderLine={renderLineWithTokens} />
+                {!isPaginatedMode && <hr className="border-dashed border-slate-300 mb-3" />}
+              </>
+            ) : (
+              <div className="text-center my-2.5">
+                <p className="font-bold text-[14px] uppercase text-[#1f5fa8]">
+                  {title.trim() || "HỢP ĐỒNG GIAO DỊCH"}
+                </p>
+                <p className="text-[10.5px] text-slate-500 mt-0.5">
+                  Ngày lập: {values["ngay_hieu_luc"] || isoToVnDate(toIsoDateInput(new Date()))}
+                </p>
+              </div>
+            )}
           </>
         ) : (
           <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-200 text-[10.5px] text-slate-500">
@@ -790,16 +818,7 @@ function InteractiveContractPaper({
               );
             }
 
-            const isHeading = /^(ĐIỀU\s+\d+|I+\.)/i.test(trimmed);
-
-            return (
-              <p
-                key={idx}
-                className={`${isHeading ? "font-bold text-[12px] mt-1.5 text-slate-950" : "text-[11.5px] text-slate-800"}`}
-              >
-                {renderLineWithTokens(line, idx)}
-              </p>
-            );
+            return <ContractLine key={idx} line={line} renderText={(text) => renderLineWithTokens(text, idx)} />;
           })}
         </div>
       </div>
@@ -813,6 +832,15 @@ function InteractiveContractPaper({
           <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-2">
             XÁC NHẬN CHỮ KÝ ĐIỆN TỬ CỦA CÁC BÊN THAM GIA
           </p>
+          {consortium ? (
+            // Chỉ hiện chữ: nếu gắn ref như thân hợp đồng thì chọn ô sẽ cuộn nhầm xuống khối chữ ký.
+            <ConsortiumSignatures
+              signature={consortium}
+              renderLine={(text) =>
+                text.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (_, key: string) => values[key]?.trim() || `[${formatVariableLabel(key)}]`)
+              }
+            />
+          ) : (
           <div className="grid grid-cols-2 gap-4">
             <div>
               <p className="font-bold uppercase text-slate-950">ĐẠI DIỆN BÊN A</p>
@@ -839,6 +867,7 @@ function InteractiveContractPaper({
               </p>
             </div>
           </div>
+          )}
         </div>
       ) : (
         <div className="mt-6 pt-3 border-t border-dashed border-slate-300 flex items-center justify-between text-[11px] text-slate-500">
@@ -933,6 +962,8 @@ export default function NewContractPage() {
   const [isSending, setIsSending] = React.useState(false);
   const [isSavingDraft, setIsSavingDraft] = React.useState(false);
   const [createdDraftId, setCreatedDraftId] = React.useState<string | null>(null);
+  // Cách ký của liên danh; null là theo mẫu đang chọn.
+  const [signMode, setSignMode] = React.useState<"each" | "joint" | null>(null);
   const [blocked, setBlocked] = React.useState<string | null>(null);
   const [blockedNeedsVerification, setBlockedNeedsVerification] = React.useState(false);
 
@@ -1076,6 +1107,7 @@ export default function NewContractPage() {
         setLoadedDefaults(smartDefaults);
         setFieldChoice({});
         setSpecUnits([]);
+        setSignMode(null);
 
         // Tự động focus vào trường đầu tiên chưa có dữ liệu (thường là Tên đối tác Bên B)
         const firstEmptyVar = vars.find((v) => !smartDefaults[v]) ?? vars[0];
@@ -1103,6 +1135,7 @@ export default function NewContractPage() {
           setLoadedDefaults(smartDefaults);
           setFieldChoice({});
           setSpecUnits([]);
+          setSignMode(null);
 
           const firstEmptyVar =
             detail.variables.find((v) => !smartDefaults[v]) ?? detail.variables[0];
@@ -1136,6 +1169,17 @@ export default function NewContractPage() {
 
   const mergedBlueprint = React.useMemo(() => {
     if (!templateDetail) return null;
+    // Khung tự dựng giữ nguyên cấu trúc của người soạn, chỉ bỏ các ô đã xóa.
+    if (isSkeleton(templateDetail.content)) {
+      const tree = dropFields(parseSkeleton(templateDetail.content), removedFieldKeys);
+      return {
+        custom: true,
+        orderedFields: skeletonFields(tree),
+        activeClauses: [] as TemplateClauseItem[],
+        compiledContent: buildSkeleton(title || templateDetail.name, tree, skeletonCover(templateDetail.content)),
+        partyBTitle: "",
+      };
+    }
     const base = parseTemplateIntoBlueprint(
       title || templateDetail.name,
       normalizeTemplateStructure(templateDetail.content, title || templateDetail.name),
@@ -1147,9 +1191,12 @@ export default function NewContractPage() {
       }
     }
     const visibleFields = combinedFields.filter((f) => !removedFieldKeys.includes(f.key));
+    // Bên B liên danh: thông tin liên danh trước, rồi lần lượt từng thành viên.
+    const memberRank = (key: string) =>
+      key === "ten_lien_danh_ben_b" || key === "thoa_thuan_ben_b" ? 0 : memberOfKey(key);
     const orderedFields = [
       ...visibleFields.filter((f) => f.section === "partyA"),
-      ...visibleFields.filter((f) => f.section === "partyB"),
+      ...visibleFields.filter((f) => f.section === "partyB").sort((a, b) => memberRank(a.key) - memberRank(b.key)),
       ...visibleFields.filter((f) => f.section === "transaction"),
     ];
     const activeClauses = customClauses ?? base.clauses;
@@ -1160,13 +1207,16 @@ export default function NewContractPage() {
       partyBTitle: base.partyBTitle,
       fields: orderedFields,
       clauses: activeClauses,
+      jointSignature: signMode ? signMode === "joint" : base.jointSignature,
     });
     return {
+      custom: false,
       orderedFields,
       activeClauses,
       compiledContent,
+      partyBTitle: base.partyBTitle,
     };
-  }, [templateDetail, title, extraFields, removedFieldKeys, customClauses]);
+  }, [templateDetail, title, extraFields, removedFieldKeys, customClauses, signMode]);
 
   const activeVariables = React.useMemo(
     () => mergedBlueprint?.orderedFields.map((f) => f.key) ?? [],
@@ -1213,8 +1263,9 @@ export default function NewContractPage() {
       customClauses,
       endDateIso,
       signers,
+      signMode,
     });
-  }, [savedWork, createdDraftId, hasTemplateEdits, templateDetail, storageKey, title, rawValues, fieldChoice, specUnits, extraFields, removedFieldKeys, customClauses, endDateIso, signers]);
+  }, [savedWork, createdDraftId, hasTemplateEdits, templateDetail, storageKey, title, rawValues, fieldChoice, specUnits, extraFields, removedFieldKeys, customClauses, endDateIso, signers, signMode]);
 
   React.useEffect(() => {
     if (!hasUnsavedWork) return;
@@ -1236,6 +1287,7 @@ export default function NewContractPage() {
       setRemovedFieldKeys(restoring.removedFieldKeys);
       setCustomClauses(restoring.customClauses);
       setEndDateIso(restoring.endDateIso);
+      setSignMode(restoring.signMode ?? null);
       setSigners(restoring.signers);
       setRestoring(null);
       setSavedWork(null);
@@ -1255,6 +1307,41 @@ export default function NewContractPage() {
     clearAutosave(storageKey);
     setRestoring(null);
     setSavedWork(null);
+  };
+
+  const memberCount = consortiumSize(mergedBlueprint?.orderedFields ?? []);
+  const consortiumSign =
+    source === "template" ? consortiumSignature(mergedBlueprint?.compiledContent ?? "") : null;
+  const jointSign = consortiumSign?.joint ?? false;
+  // Số ô ký trên PDF của hợp đồng liên danh: Bên A và các công ty ký.
+  const signatureCells = consortiumSign ? 1 + (consortiumSign.joint ? 1 : consortiumSign.members.length) : 0;
+
+  /** Đổi số công ty trong liên danh; 0 là nhà thầu độc lập. */
+  const setConsortium = (size: number) => {
+    const current = mergedBlueprint?.orderedFields ?? [];
+    const added = consortiumFields(current, size);
+    setExtraFields((prev) => [...prev.filter((f) => !isConsortiumKey(f.key)), ...added]);
+    setRemovedFieldKeys((prev) => [
+      ...prev.filter((k) => !isConsortiumKey(k)),
+      ...current.filter((f) => isConsortiumKey(f.key) && !added.some((a) => a.key === f.key)).map((f) => f.key),
+    ]);
+    setCreatedDraftId(null);
+  };
+
+  /** Bớt một thành viên (từ thành viên 2): dồn thông tin các thành viên sau lên một bậc. */
+  const removeMember = (member: number) => {
+    const bases = (mergedBlueprint?.orderedFields ?? [])
+      .filter((f) => f.section === "partyB" && memberOfKey(f.key) === memberCount)
+      .map((f) => f.key.slice(0, -String(memberCount).length));
+    setValues((prev) => {
+      const next = { ...prev };
+      for (let n = member; n < memberCount; n++) {
+        for (const base of bases) next[`${base}${n}`] = prev[`${base}${n + 1}`] ?? "";
+      }
+      for (const base of bases) delete next[`${base}${memberCount}`];
+      return next;
+    });
+    setConsortium(memberCount - 1);
   };
 
   const handleRemoveField = (key: string, label: string) => {
@@ -1386,7 +1473,12 @@ export default function NewContractPage() {
       : activeVariables.length > 0 && activeVariables.every((v) => (values[v] ?? "").trim() !== ""));
 
   const hasSignerRole = signers.some((s) => hasSignatureBox(s.role));
+  const signingRows = signers.filter((s) => hasSignatureBox(s.role));
+  // shortcut: chỉ giao diện chặn lệch số người ký với số ô liên danh; backend ký ẩn người thừa. Chặn ở API khi cần.
+  const consortiumRowsValid =
+    signatureCells === 0 || (signingRows.length === signatureCells && signingRows.every((s) => s.role === "Signer"));
   const step2Valid =
+    consortiumRowsValid &&
     signers.length > 0 &&
     hasSignerRole &&
     signers.every((s) => {
@@ -1405,6 +1497,26 @@ export default function NewContractPage() {
 
     setSigners((prev) => {
       const next = [...prev];
+      if (signatureCells > 0) {
+        // Liên danh: người ký xếp đúng thứ tự ô trên PDF (Bên A, rồi từng công ty); người duyệt, Cc giữ ở cuối.
+        const signing = next.filter((s) => hasSignatureBox(s.role));
+        const rows = Array.from({ length: signatureCells }, (_, i): NewSigner => {
+          const current = signing[i] ?? { fullName: "", email: "", phone: "", title: "", organization: "", ...defaultBoxForOrder(i, signatureCells) };
+          if (i === 0) return { ...current, role: "Signer" };
+          const suffix = i === 1 ? "" : String(i);
+          const company = values[`ten_ben_b${suffix}`] ?? "";
+          return {
+            ...current,
+            role: "Signer",
+            fullName: current.fullName || values[`dai_dien_ben_b${suffix}`] || "",
+            organization: company || current.organization,
+            title: current.title || values[`chuc_vu_ben_b${suffix}`] || "",
+            email: current.email || values[`email_ben_b${suffix}`] || "",
+            phone: current.phone || values[`sdt_ben_b${suffix}`] || "",
+          };
+        });
+        next.splice(0, next.length, ...rows, ...next.filter((s) => !hasSignatureBox(s.role)));
+      }
       if (next[0]) {
         next[0] = {
           ...next[0],
@@ -1416,7 +1528,7 @@ export default function NewContractPage() {
           role: next[0].role ?? "Signer",
         };
       }
-      if (next[1] && !next[1].fullName.trim() && repB) {
+      if (signatureCells === 0 && next[1] && !next[1].fullName.trim() && repB) {
         next[1] = {
           ...next[1],
           fullName: repB,
@@ -1589,8 +1701,11 @@ export default function NewContractPage() {
       // Mẫu trong kho hoặc mẫu đã chỉnh thì gửi thẳng nội dung, không thêm mẫu vào danh sách của doanh nghiệp.
       const isOneOff =
         selectedChoice.startsWith("ref:") ||
+        // Đổi tên thì bìa phải dựng lại.
+        title.trim() !== templateDetail?.name.trim() ||
         extraFields.length > 0 ||
         removedFieldKeys.length > 0 ||
+        signMode !== null ||
         customClauses !== null;
       const compiledContent = mergedBlueprint?.compiledContent ?? templateDetail?.content ?? "";
       const normalizedValues: Record<string, string> = {};
@@ -2591,6 +2706,71 @@ export default function NewContractPage() {
                             <span className="text-[11px] text-muted">Đã tự điền Bên A & Ngày hôm nay</span>
                           </div>
 
+                          {isContractDocument(title) && canBeConsortium(mergedBlueprint.partyBTitle) && (
+                            <fieldset className="flex flex-col gap-2 rounded-md border border-line bg-surface p-3">
+                              <legend className="px-1 text-xs font-bold text-fg">Bên nhận thầu</legend>
+                              <div className="flex flex-wrap items-center gap-4 text-xs text-fg">
+                                {[
+                                  { joint: false, label: "Một công ty" },
+                                  { joint: true, label: "Liên danh" },
+                                ].map((o) => (
+                                  <label key={o.label} className="inline-flex items-center gap-1.5 cursor-pointer">
+                                    <input
+                                      type="radio"
+                                      name="contractor-type"
+                                      checked={memberCount > 0 === o.joint}
+                                      onChange={() => setConsortium(o.joint ? 2 : 0)}
+                                    />
+                                    {o.label}
+                                  </label>
+                                ))}
+                              </div>
+                              {memberCount > 0 && (
+                                <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                                  <span className="text-muted">{memberCount} công ty</span>
+                                  <span className="flex w-full flex-wrap items-center gap-4" role="radiogroup" aria-label="Cách ký của liên danh">
+                                    <span className="font-semibold text-fg">Cách ký:</span>
+                                    {([
+                                      { joint: false, label: `Mỗi công ty ký (tối đa ${MAX_SEPARATE_SIGNERS})` },
+                                      { joint: true, label: "Ký chung, công ty đứng đầu ký thay" },
+                                    ]).map((o) => (
+                                      <label key={o.label} className="inline-flex items-center gap-1.5 cursor-pointer">
+                                        <input
+                                          type="radio"
+                                          name="consortium-sign"
+                                          checked={jointSign === o.joint}
+                                          disabled={!o.joint && memberCount > MAX_SEPARATE_SIGNERS}
+                                          onChange={() => {
+                                            setSignMode(o.joint ? "joint" : "each");
+                                            setCreatedDraftId(null);
+                                          }}
+                                        />
+                                        {o.label}
+                                      </label>
+                                    ))}
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    disabled={memberCount >= (jointSign ? MAX_CONSORTIUM_MEMBERS : MAX_SEPARATE_SIGNERS)}
+                                    onClick={() => setConsortium(memberCount + 1)}
+                                  >
+                                    <Plus className="w-3.5 h-3.5" />
+                                    Thêm công ty
+                                  </Button>
+                                  {memberCount > 2 &&
+                                    Array.from({ length: memberCount - 1 }, (_, i) => i + 2).map((n) => (
+                                      <Button key={n} type="button" variant="secondary" size="sm" onClick={() => removeMember(n)}>
+                                        <Trash2 className="w-3 h-3" />
+                                        Bớt thành viên {n}
+                                      </Button>
+                                    ))}
+                                </div>
+                              )}
+                            </fieldset>
+                          )}
+
                           <div className="flex flex-col gap-2.5 max-h-[420px] overflow-y-auto pr-1">
                             {mergedBlueprint.orderedFields.map((f, idx) => {
                               const isFocused = focusedVar === f.key;
@@ -2620,7 +2800,7 @@ export default function NewContractPage() {
                           </div>
 
                           {/* Khung tự thêm mục thông tin mới hoặc điều khoản mới */}
-                          <div className="pt-3 border-t border-line flex flex-col gap-2">
+                          <div className={mergedBlueprint.custom ? "hidden" : "pt-3 border-t border-line flex flex-col gap-2"}>
                             <span className="text-xs font-bold text-fg">
                               + Cần thêm mục thông tin hoặc điều khoản mới?
                             </span>
@@ -2649,10 +2829,10 @@ export default function NewContractPage() {
                                 }
                                 className="h-9 px-2 rounded-md border border-line-strong bg-surface text-xs text-fg focus:outline-none focus:border-primary"
                               >
-                                <option value="transaction">Mục III · Giao dịch</option>
-                                <option value="partyA">Mục I · Bên A</option>
-                                <option value="partyB">Mục II · Bên B</option>
-                                <option value="clause">Mục IV · Điều khoản</option>
+                                <option value="transaction">Phần 4 · Điều kiện cụ thể</option>
+                                <option value="partyA">Phần 1 · Bên A</option>
+                                <option value="partyB">Phần 1 · Bên B</option>
+                                <option value="clause">Phần 3 · Điều khoản</option>
                               </select>
                             </div>
                             <Button
@@ -2670,7 +2850,7 @@ export default function NewContractPage() {
                         </div>
 
                         {/* Khung quản lý Mục IV · Các điều khoản hợp đồng (ĐIỀU 1, ĐIỀU 2, ĐIỀU 3...) */}
-                        <div className="p-4 rounded-md border border-line bg-page flex flex-col gap-3">
+                        <div className={mergedBlueprint.custom ? "hidden" : "p-4 rounded-md border border-line bg-page flex flex-col gap-3"}>
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-xs font-bold uppercase tracking-wider text-fg">
                               Các điều khoản hợp đồng ({mergedBlueprint.activeClauses.length} điều)
@@ -2837,6 +3017,8 @@ export default function NewContractPage() {
                         ? "Nhận bản sao Cc (Không có lượt ký, nhận email khi hoàn tất)"
                         : i === 0
                           ? "Lượt 1 · Đại diện Bên A — Ký số trước"
+                          : signatureCells > 0 && s.organization
+                            ? `Lượt ${i + 1} · ${jointSign ? "Ký thay liên danh" : "Thành viên liên danh"}: ${s.organization}`
                           : i === 1
                             ? "Lượt 2 · Đối tác (Bên B) — Ký sau khi Bên A duyệt/ký"
                             : `Lượt ${i + 1} · Người ký ${i + 1}`;
@@ -2973,6 +3155,12 @@ export default function NewContractPage() {
                     <ArrowLeft className="w-4 h-4" aria-hidden="true" />
                     Quay lại
                   </Button>
+                )}
+                {!consortiumRowsValid && (
+                  <p role="alert" className="flex-1 text-xs text-danger">
+                    Liên danh cần đúng {signatureCells} người ký (Bên A và {jointSign ? "người ký thay" : "mỗi công ty một người"}),
+                    không dùng người điều phối.
+                  </p>
                 )}
                 <Button variant="primary" disabled={!step2Valid} onClick={goToPlacement}>
                   Đặt vị trí ô ký

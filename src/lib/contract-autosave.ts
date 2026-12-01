@@ -17,6 +17,7 @@ export interface ContractAutosave {
   removedFieldKeys: string[];
   customClauses: TemplateClauseItem[] | null;
   endDateIso: string;
+  signMode?: "each" | "joint" | null;
   signers: NewSigner[];
 }
 

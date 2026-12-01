@@ -33,7 +33,7 @@ const capabilities = [
   {
     num: "04",
     title: "Ký tuần tự & OTP Email",
-    desc: "Mời tối đa 5 bên ký tuần tự; đối tác ngoài xác thực mã OTP 6 số và ký ngay không cần tạo tài khoản.",
+    desc: "Mời tối đa 6 bên ký tuần tự; đối tác ngoài xác thực mã OTP 6 số và ký ngay không cần tạo tài khoản.",
   },
   {
     num: "05",
@@ -153,7 +153,7 @@ export default function HomePage() {
 
               <div className="mt-8 pt-5 border-t border-[#E6E4DC] grid grid-cols-2 gap-6 text-xs">
                 <div>
-                  <p className="text-2xl font-black text-[#1A2922]">5 bên</p>
+                  <p className="text-2xl font-black text-[#1A2922]">6 bên</p>
                   <p className="text-[#2E3B33] mt-0.5">Ký tuần tự OTP</p>
                 </div>
                 <div>
