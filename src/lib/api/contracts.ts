@@ -170,6 +170,14 @@ export const contractsApi = {
     });
   },
 
+  /** Kiểm PDF ngay khi chọn, không lưu gì. File không dùng được thì ném ApiError kèm mã lỗi. */
+  checkUpload(file: File): Promise<void> {
+    if (USE_MOCK) return mockResponse(undefined);
+    const body = new FormData();
+    body.append("file", file);
+    return apiFetch<void>(`/api/contracts/upload/check`, { method: "POST", body });
+  },
+
   /** Tạo bản Nháp từ PDF tải lên (≤ 10 MB) kèm người nhận trong một lần gọi. */
   upload(file: File, title: string, signers: NewSigner[]): Promise<{ contractId: string }> {
     if (USE_MOCK) return mockResponse({ contractId: mockDb.contractDetails[0].id }, 800);

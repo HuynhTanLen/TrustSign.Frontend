@@ -20,6 +20,7 @@ import { formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
 import { ErrorState } from "@/components/ui/error-state";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -37,6 +38,7 @@ export default function VerifyPage() {
   const [isChecking, setIsChecking] = React.useState(false);
   const [error, setError] = React.useState<unknown>(null);
   const [copiedHash, setCopiedHash] = React.useState<string | null>(null);
+  const [isNoticeOpen, setIsNoticeOpen] = React.useState(false);
 
   const check = async (action: () => Promise<VerifyResult>) => {
     setIsChecking(true);
@@ -45,6 +47,7 @@ export default function VerifyPage() {
     try {
       const res = await action();
       setResult(res);
+      setIsNoticeOpen(true);
     } catch (err) {
       setError(err);
     } finally {
@@ -357,6 +360,32 @@ export default function VerifyPage() {
       </main>
 
       <PublicFooter />
+
+      <Dialog
+        open={isNoticeOpen && outcome !== null}
+        onClose={() => setIsNoticeOpen(false)}
+        title="Kết quả xác minh"
+        footer={
+          <Button variant="primary" onClick={() => setIsNoticeOpen(false)}>
+            Xem chi tiết
+          </Button>
+        }
+      >
+        {outcome && (
+          <div className={cn("flex items-start gap-3 p-4 rounded-xl border", outcome.className)}>
+            <outcome.icon className="w-7 h-7 shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="text-base font-bold">{outcome.title}</p>
+              {result?.contractTitle && (
+                <p className="text-sm font-semibold mt-0.5 break-words">
+                  {result.contractTitle} <span className="font-mono font-normal">({result.contractCode})</span>
+                </p>
+              )}
+              <p className="text-sm mt-1.5 leading-relaxed">{outcome.text}</p>
+            </div>
+          </div>
+        )}
+      </Dialog>
     </div>
   );
 }

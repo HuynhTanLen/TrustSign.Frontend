@@ -70,6 +70,13 @@ import { PdfPageViewer, countPdfPages } from "@/components/pdf-page-viewer";
 
 const MAX_SIGNERS = 6;
 const MAX_FILE_BYTES = 10 * 1024 * 1024;
+
+// Mã lỗi của /api/contracts/upload/check mà file bị từ chối, kèm tiêu đề hộp thông báo.
+const REJECTED_FILE_TITLES: Record<string, string> = {
+  "Contract.PdfSignedBySystem": "Hợp đồng đã ký trên Chữ Tín",
+  "Contract.PdfAlreadySigned": "File đã có chữ ký số",
+  "Contract.InvalidPdfFile": "File không hợp lệ",
+};
 const PDF_PAGE_WIDTH = 595;
 const PDF_PAGE_HEIGHT = 842;
 const DEFAULT_BOX_WIDTH = 160;
@@ -946,6 +953,12 @@ export default function NewContractPage() {
   });
   const [focusedVar, setFocusedVar] = React.useState<string | null>(null);
   const [file, setFile] = React.useState<File | null>(null);
+  const [isCheckingFile, setIsCheckingFile] = React.useState(false);
+  // Hộp thông báo sau khi chọn file; có `code` là file bị từ chối, không có thì người dùng xác nhận mới nhận file.
+  const [filePrompt, setFilePrompt] = React.useState<{ file: File; title: string; message: string; code?: string } | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  // Chỉ kết quả của lần chọn file mới nhất được dùng.
+  const latestPickRef = React.useRef(0);
   const [uploadedTotalPages, setUploadedTotalPages] = React.useState(1);
   const [signers, setSigners] = React.useState<NewSigner[]>([
     { fullName: "", email: "", role: "Signer", phone: "", title: "", ...defaultBoxForOrder(0, 2) },
@@ -1457,19 +1470,42 @@ export default function NewContractPage() {
     }
   };
 
-  const pickFile = (f: File | undefined) => {
+  const pickFile = async (f: File | undefined) => {
     if (!f) return;
     if (f.type !== "application/pdf") return toast("Chỉ nhận file PDF.", "error");
     if (f.size > MAX_FILE_BYTES) return toast("File lớn hơn 10 MB.", "error");
+    const pick = ++latestPickRef.current;
+    setIsCheckingFile(true);
+    let prompt: NonNullable<typeof filePrompt> = {
+      file: f,
+      title: "Cảnh báo",
+      message:
+        "Bạn chắc chắn file này không bị sửa đổi gì chứ? Sau khi gửi ký, nội dung không sửa được nữa.",
+    };
+    try {
+      await contractsApi.checkUpload(f);
+    } catch (err) {
+      // Lỗi mạng hay máy chủ vẫn hiện câu cảnh báo chung: lúc lưu hợp đồng backend kiểm lại.
+      if (err instanceof ApiError && err.code && err.code in REJECTED_FILE_TITLES) {
+        prompt = { file: f, title: REJECTED_FILE_TITLES[err.code], message: err.message, code: err.code };
+      }
+    }
+    if (pick !== latestPickRef.current) return;
+    setIsCheckingFile(false);
+    setFilePrompt(prompt);
+  };
+
+  const acceptFile = (f: File) => {
+    setFilePrompt(null);
     setFile(f);
     setCreatedDraftId(null);
-    if (!title) setTitle(f.name.replace(/\.pdf$/i, ""));
+    setTitle((current) => current || f.name.replace(/\.pdf$/i, ""));
   };
 
   const step1Valid =
     title.trim() !== "" &&
     (source === "upload"
-      ? file !== null
+      ? file !== null && !isCheckingFile
       : activeVariables.length > 0 && activeVariables.every((v) => (values[v] ?? "").trim() !== ""));
 
   const hasSignerRole = signers.some((s) => hasSignatureBox(s.role));
@@ -2943,14 +2979,21 @@ export default function NewContractPage() {
                   <span className="text-sm font-semibold text-fg">
                     {file ? file.name : "Kéo thả file PDF vào đây hoặc bấm để chọn"}
                   </span>
-                  <span className="text-xs text-muted">
-                    {file ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : "Chỉ nhận .pdf, tối đa 10 MB"}
+                  <span className="text-xs text-muted" aria-live="polite">
+                    {isCheckingFile
+                      ? "Đang kiểm tra file…"
+                      : file ? `${(file.size / 1024 / 1024).toFixed(2)} MB` : "Chỉ nhận .pdf, tối đa 10 MB"}
                   </span>
                   <input
+                    ref={fileInputRef}
                     type="file"
                     accept="application/pdf"
                     className="sr-only"
-                    onChange={(e) => pickFile(e.target.files?.[0])}
+                    onChange={(e) => {
+                      pickFile(e.target.files?.[0]);
+                      // Xóa giá trị để chọn lại đúng file vừa bị từ chối vẫn được kiểm.
+                      e.target.value = "";
+                    }}
                   />
                 </label>
               )}
@@ -3585,6 +3628,39 @@ export default function NewContractPage() {
             </>
           )}
         </p>
+      </Dialog>
+
+      <Dialog
+        open={filePrompt !== null}
+        onClose={() => setFilePrompt(null)}
+        title={filePrompt?.title ?? ""}
+        footer={
+          <>
+            {filePrompt?.code === "Contract.PdfSignedBySystem" && (
+              // Mở thẻ mới để không mất nội dung đang soạn.
+              <Link href="/verify" target="_blank">
+                <Button variant="secondary">Mở trang Xác minh</Button>
+              </Link>
+            )}
+            <Button
+              variant={filePrompt?.code ? "primary" : "secondary"}
+              onClick={() => {
+                setFilePrompt(null);
+                fileInputRef.current?.click();
+              }}
+            >
+              Chọn file khác
+            </Button>
+            {filePrompt && !filePrompt.code && (
+              <Button variant="primary" onClick={() => acceptFile(filePrompt.file)}>
+                Chắc chắn, dùng file này
+              </Button>
+            )}
+          </>
+        }
+      >
+        <p className="text-sm text-fg leading-relaxed">{filePrompt?.message}</p>
+        <p className="text-xs text-muted mt-2 break-all">File: {filePrompt?.file.name}</p>
       </Dialog>
 
       <Dialog
