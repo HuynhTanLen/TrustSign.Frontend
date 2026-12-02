@@ -301,6 +301,10 @@ export default function MembersPage() {
                     render: (m) => {
                       const isLastOwner = m.role === "TenantOwner" && ownerCount <= 1;
                       const isUpdating = updatingRoleUserId === m.userId;
+                      // Dòng của chính mình hoặc chủ cuối cùng: chỉ hiện vai trò, không mời thao tác chắc chắn bị từ chối.
+                      if (m.userId === user.id || isLastOwner) {
+                        return <span className="text-sm font-medium text-fg">{TENANT_ROLE_LABELS[m.role]}</span>;
+                      }
                       return (
                         <div className="w-48">
                           <Select
@@ -331,20 +335,13 @@ export default function MembersPage() {
                     header: "Thao tác",
                     align: "right",
                     render: (m) => {
-                      const isSelf = m.userId === user.id;
                       const isLastOwner = m.role === "TenantOwner" && ownerCount <= 1;
-                      const disabledReason = isSelf
-                        ? "Không thể tự xóa chính mình"
-                        : isLastOwner
-                        ? "Không thể xóa Chủ doanh nghiệp cuối cùng"
-                        : undefined;
+                      if (m.userId === user.id || isLastOwner) return null;
                       return (
                         <Button
                           type="button"
                           variant="ghost"
                           size="sm"
-                          disabled={isSelf || isLastOwner}
-                          title={disabledReason}
                           onClick={() => setMemberToRemove(m)}
                           className="text-danger hover:bg-badge-declined-bg"
                         >

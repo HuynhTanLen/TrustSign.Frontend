@@ -118,14 +118,20 @@ export default function ContractDetailPage() {
     }
   };
 
+  const [openedAt] = React.useState(() => Date.now());
+  const savedDueAt =
+    contract?.dueAt && new Date(contract.dueAt).getTime() > openedAt ? contract.dueAt : null;
+
   const handleSendDraft = async () => {
-    if (!dueAt || new Date(dueAt).getTime() <= Date.now()) {
+    // Hạn ký đã chọn khi soạn thì dùng luôn, chỉ hỏi lại khi chưa có hoặc đã quá hạn.
+    const due = savedDueAt ?? dueAt;
+    if (!due || new Date(due).getTime() <= Date.now()) {
       toast("Hạn ký phải sau thời điểm hiện tại.", "error");
       return;
     }
     setIsSending(true);
     try {
-      await contractsApi.send(id, new Date(dueAt).toISOString());
+      await contractsApi.send(id, new Date(due).toISOString());
       setConfirmSend(false);
       toast("Đã gửi hợp đồng đi ký thành công.", "success");
       reload();
@@ -771,14 +777,20 @@ export default function ContractDetailPage() {
               Thao tác này sẽ trừ <strong>01 lượt</strong> hợp đồng trong gói thuê bao doanh nghiệp của bạn.
             </span>
           </div>
-          <Input
-            label="Hạn ký hợp đồng"
-            type="datetime-local"
-            required
-            value={dueAt}
-            onChange={(e) => setDueAt(e.target.value)}
-            helperText="Sau thời gian này, các bên chưa ký sẽ không thể truy cập link để ký tên."
-          />
+          {savedDueAt ? (
+            <p className="text-sm text-fg">
+              Hạn ký: <strong className="font-semibold">{formatDateTime(savedDueAt)}</strong>
+            </p>
+          ) : (
+            <Input
+              label="Hạn ký hợp đồng"
+              type="datetime-local"
+              required
+              value={dueAt}
+              onChange={(e) => setDueAt(e.target.value)}
+              helperText="Sau thời gian này, các bên chưa ký sẽ không thể truy cập link để ký tên."
+            />
+          )}
         </div>
       </Dialog>
 

@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { contractsApi, hasSignatureBox, isValidEmail, type NewSigner, type RecipientRole } from "@/lib/api/contracts";
 import { templatesApi, type TemplateDetail } from "@/lib/api/templates";
-import { tenantsApi } from "@/lib/api/tenants";
+import { tenantSigner, tenantsApi } from "@/lib/api/tenants";
 import {
   buildFormattedContractFromBlueprint,
   canBeConsortium,
@@ -906,9 +906,8 @@ export default function NewContractPage() {
   const tenants = useApi("tenants:mine", tenantsApi.mine);
   const currentTenantApi = useApi("tenants:current", tenantsApi.getCurrent);
   const currentTenant = currentTenantApi.data;
-  const members = useApi("tenants:members", tenantsApi.getMembers);
-  // Người ký Bên A là người đại diện, tức chủ tham gia sớm nhất (người tạo doanh nghiệp), không phải người đang soạn.
-  const representative = members.data?.find((m) => m.role === "TenantOwner");
+  // Bên A ký bởi người ký mà doanh nghiệp đã khai (người đại diện hoặc người được ủy quyền), không phải người đang soạn.
+  const signerA = tenantSigner(currentTenant);
 
   const activeTenant = React.useMemo(
     () => tenants.data?.find((t) => t.id === activeTenantId) ?? tenants.data?.[0],
@@ -1067,10 +1066,11 @@ export default function NewContractPage() {
           defaults[k] = company?.taxCode || activeTenant?.taxCode || "";
         } else if (k === "dia_chi_ben_a" && (company?.address || activeTenant?.address)) {
           defaults[k] = company?.address || activeTenant?.address || "";
-        } else if (k === "dai_dien_ben_a") {
-          defaults[k] = company?.representativeName || user.fullName || "";
-        } else if (k === "chuc_vu_ben_a" && company?.representativeTitle) {
-          defaults[k] = company.representativeTitle;
+        } else if (k === "dai_dien_ben_a" && signerA?.name) {
+          defaults[k] = signerA.name;
+        } else if (k === "chuc_vu_ben_a" && signerA?.title) {
+          // Người được ủy quyền: ghi căn cứ ủy quyền ngay sau chức vụ trong thân hợp đồng.
+          defaults[k] = signerA.authorization ? `${signerA.title}, theo ${signerA.authorization}` : signerA.title;
         } else if (k === "sdt_ben_a" && (company?.phone || user.phoneNumber)) {
           defaults[k] = company?.phone || user.phoneNumber || "";
         } else if (k === "email_ben_a") {
@@ -1079,7 +1079,7 @@ export default function NewContractPage() {
       }
       return defaults;
     },
-    [currentTenant, activeTenant, user.fullName, user.phoneNumber, user.email],
+    [currentTenant, activeTenant, signerA, user.phoneNumber, user.email],
   );
 
   // Khi chọn mẫu (mẫu tham khảo hoặc mẫu DB) -> nạp nội dung & tự điền ngày hôm nay + thông tin Bên A
@@ -1525,9 +1525,7 @@ export default function NewContractPage() {
 
   const goToSignersStep = () => {
     const company = currentTenant ?? activeTenant;
-    const repA = values["dai_dien_ben_a"] || company?.representativeName || representative?.fullName || "";
-    // Hồ sơ cá nhân của người đang soạn chỉ dùng được khi chính họ là người đại diện.
-    const self = representative?.userId === user.id ? user : null;
+    const repA = values["dai_dien_ben_a"] || signerA?.name || "";
     const repB =
       values["dai_dien_ben_b"] || values["ho_ten_nhan_vien"] || values["ten_ben_b"] || "";
 
@@ -1557,10 +1555,10 @@ export default function NewContractPage() {
         next[0] = {
           ...next[0],
           fullName: repA || next[0].fullName,
-          email: next[0].email || representative?.email || company?.contactEmail || "",
-          phone: next[0].phone || company?.phone || self?.phoneNumber || "",
+          email: next[0].email || signerA?.email || "",
+          phone: next[0].phone || company?.phone || "",
           organization: next[0].organization || company?.name || "",
-          title: next[0].title || company?.representativeTitle || self?.jobTitle || "",
+          title: next[0].title || signerA?.title || "",
           role: next[0].role ?? "Signer",
         };
       }
@@ -2638,6 +2636,22 @@ export default function NewContractPage() {
           </div>
         </div>
       )}
+      {!needsApproval && currentTenant && currentTenant.verificationStatus !== "Verified" && (
+        <p role="status" className="rounded-md border border-line bg-badge-pending-bg px-4 py-3 text-sm text-badge-pending-fg">
+          Doanh nghiệp chưa được xác thực nên bạn soạn và lưu nháp được nhưng chưa gửi ký được.{" "}
+          <Link href="/app/settings?tab=company" className="font-semibold underline">
+            Nộp giấy đăng ký kinh doanh
+          </Link>
+        </p>
+      )}
+      {currentTenant && !(signerA?.name && signerA.email) && (
+        <p role="status" className="rounded-md border border-line bg-badge-pending-bg px-4 py-3 text-sm text-badge-pending-fg">
+          Doanh nghiệp chưa khai người ký hợp đồng (họ tên, email) nên Bên A sẽ không được điền sẵn.{" "}
+          <Link href="/app/settings?tab=company" className="font-semibold underline">
+            Khai trong Cài đặt
+          </Link>
+        </p>
+      )}
       <Stepper step={step} />
 
       <div key={step} className="motion-safe:animate-fade-up">
@@ -3510,6 +3524,14 @@ export default function NewContractPage() {
         {step === 3 && (
           <Card title="Kiểm tra trước khi lưu nháp hoặc gửi Email xác nhận ký" icon={Send}>
             <div className="flex flex-col gap-4">
+              {values["dai_dien_ben_a"]?.trim() &&
+                signers[0] &&
+                values["dai_dien_ben_a"].trim().toLowerCase() !== signers[0].fullName.trim().toLowerCase() && (
+                  <p role="alert" className="rounded-md border border-line bg-badge-pending-bg px-4 py-3 text-sm text-badge-pending-fg">
+                    Thân hợp đồng ghi người ký Bên A là <strong>{values["dai_dien_ben_a"]}</strong> nhưng lượt ký đầu tiên là{" "}
+                    <strong>{signers[0].fullName}</strong>. Hãy sửa cho khớp trước khi gửi.
+                  </p>
+                )}
               <dl className="grid grid-cols-1 sm:grid-cols-[190px_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
                 <dt className="text-muted">Tên hợp đồng</dt>
                 <dd className="font-semibold text-fg">{title}</dd>
@@ -3591,7 +3613,7 @@ export default function NewContractPage() {
                     disabled={isSavingDraft}
                   >
                     <Send className="w-4 h-4" aria-hidden="true" />
-                    {needsApproval ? "Trình duyệt" : "Gửi Email xác nhận ký"}
+                    {needsApproval ? "Trình duyệt" : "Duyệt và gửi ký"}
                   </Button>
                 </div>
               </div>
@@ -3605,14 +3627,14 @@ export default function NewContractPage() {
       <Dialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        title={needsApproval ? "Trình hợp đồng để duyệt" : "Gửi Email xác nhận ký"}
+        title={needsApproval ? "Trình hợp đồng để duyệt" : "Duyệt và gửi ký"}
         footer={
           <>
             <Button variant="secondary" onClick={() => setConfirmOpen(false)} disabled={isSending}>
               Hủy
             </Button>
             <Button variant="primary" onClick={handleSend} isLoading={isSending}>
-              {needsApproval ? "Trình duyệt" : "Xác nhận gửi"}
+              {needsApproval ? "Trình duyệt" : "Duyệt và gửi ký"}
             </Button>
           </>
         }

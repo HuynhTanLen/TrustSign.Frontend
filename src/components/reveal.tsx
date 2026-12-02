@@ -22,7 +22,8 @@ export function Reveal({
     if (!el) return;
 
     if (typeof IntersectionObserver === "undefined") {
-      setVisible(true);
+      // Đặt sau lượt render hiện tại để không gây render dây chuyền trong effect.
+      Promise.resolve().then(() => setVisible(true));
       return;
     }
 

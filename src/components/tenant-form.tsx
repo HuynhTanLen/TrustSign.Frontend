@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import type { CreateTenantRequest, TenantDto } from "@/lib/api/tenants";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 const TAX_CODE_REGEX = /^\d{10}(-\d{3})?$/;
@@ -83,13 +84,9 @@ function toRequest(v: Values): CreateTenantRequest {
 
 function Section({ title, note, children }: { title: string; note?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <section className="bg-surface border border-line rounded">
-      <header className="px-5 py-3 border-b border-line">
-        <h2 className="text-[15px] font-semibold text-fg">{title}</h2>
-        {note && <p className="text-xs text-muted mt-0.5">{note}</p>}
-      </header>
-      <div className="p-5 grid grid-cols-1 sm:grid-cols-2 gap-4">{children}</div>
-    </section>
+    <Card title={title} description={note} bodyClassName="p-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{children}</div>
+    </Card>
   );
 }
 
@@ -163,7 +160,7 @@ export function TenantForm({
         <label className="sm:col-span-2 flex items-start gap-2.5 text-sm text-fg cursor-pointer">
           <input
             type="checkbox"
-            className="mt-0.5 h-4 w-4 accent-primary"
+            className="mt-0.5 h-4 w-4 accent-[#1B4332]"
             checked={v.signatorySameAsRepresentative}
             disabled={readOnly}
             onChange={(e) => setV((p) => ({ ...p, signatorySameAsRepresentative: e.target.checked }))}
