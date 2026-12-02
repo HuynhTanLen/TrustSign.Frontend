@@ -22,7 +22,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        "flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line",
+        "flex flex-col sm:flex-row sm:items-center justify-between gap-4",
         className,
       )}
     >
@@ -30,14 +30,14 @@ export function PageHeader({
         {back && (
           <Link
             href={back.href}
-            className="group inline-flex items-center gap-1 mb-2 text-xs font-bold text-[#1B4332] hover:text-[#143326] transition-colors"
+            className="group inline-flex items-center gap-1 mb-2 text-xs font-medium text-primary hover:text-primary-hover transition-colors"
           >
-            <ChevronLeft className="w-3.5 h-3.5 transition-transform duration-200 group-hover:-translate-x-1" aria-hidden="true" />
+            <ChevronLeft className="w-3.5 h-3.5" aria-hidden="true" />
             <span>{back.label}</span>
           </Link>
         )}
-        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-fg break-words">{title}</h1>
-        {description && <p className="mt-1 text-xs sm:text-sm text-muted max-w-2xl leading-relaxed">{description}</p>}
+        <h1 className="text-xl font-semibold text-fg break-words">{title}</h1>
+        {description && <p className="mt-1 text-sm text-muted max-w-2xl">{description}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{actions}</div>}
     </header>

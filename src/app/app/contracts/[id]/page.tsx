@@ -67,7 +67,7 @@ const SIGNER_STATUS_CONFIG: Record<
     label: "Chưa tới lượt",
     badgeTone: "draft",
     icon: Clock,
-    nodeBg: "bg-slate-100 text-slate-500 border border-line",
+    nodeBg: "bg-line text-subtle border border-line",
   },
   Declined: {
     label: "Từ chối ký",
@@ -118,14 +118,20 @@ export default function ContractDetailPage() {
     }
   };
 
+  const [openedAt] = React.useState(() => Date.now());
+  const savedDueAt =
+    contract?.dueAt && new Date(contract.dueAt).getTime() > openedAt ? contract.dueAt : null;
+
   const handleSendDraft = async () => {
-    if (!dueAt || new Date(dueAt).getTime() <= Date.now()) {
+    // Hạn ký đã chọn khi soạn thì dùng luôn, chỉ hỏi lại khi chưa có hoặc đã quá hạn.
+    const due = savedDueAt ?? dueAt;
+    if (!due || new Date(due).getTime() <= Date.now()) {
       toast("Hạn ký phải sau thời điểm hiện tại.", "error");
       return;
     }
     setIsSending(true);
     try {
-      await contractsApi.send(id, new Date(dueAt).toISOString());
+      await contractsApi.send(id, new Date(due).toISOString());
       setConfirmSend(false);
       toast("Đã gửi hợp đồng đi ký thành công.", "success");
       reload();
@@ -371,11 +377,11 @@ export default function ContractDetailPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* CỘT TRÁI: KHUNG XEM TÀI LIỆU CHUYÊN NGHIỆP */}
         <div className="lg:col-span-7 xl:col-span-8 flex flex-col gap-5">
-          <section className="bg-surface border border-[#E6E4DC] rounded-sm overflow-hidden flex flex-col">
+          <section className="bg-surface border border-line rounded-sm overflow-hidden flex flex-col">
             {/* Header khung tài liệu */}
-            <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-[#F5F4EF]/80 border-b border-[#E6E4DC]">
+            <header className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-page/80 border-b border-line">
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-[#EFF5E8] text-[#1B4332] border border-[#C9DEB0] shrink-0">
+                <span className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-primary-subtle text-primary border border-primary-border shrink-0">
                   <FileText className="w-4 h-4" aria-hidden="true" />
                 </span>
                 <div className="min-w-0">
@@ -392,7 +398,7 @@ export default function ContractDetailPage() {
                     href={contract.documentUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold bg-white border border-line text-slate-700 hover:bg-strip hover:text-fg shadow-xs transition-colors"
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md text-xs font-semibold bg-white border border-line text-muted hover:bg-strip hover:text-fg shadow-xs transition-colors"
                   >
                     <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Mở tab mới</span>
@@ -402,7 +408,7 @@ export default function ContractDetailPage() {
             </header>
 
             {/* Vùng xem tài liệu PDF */}
-            <div className="relative bg-slate-900/5 min-h-[580px] lg:h-[calc(100vh-14rem)] lg:min-h-[640px] flex flex-col">
+            <div className="relative bg-fg/5 min-h-[580px] lg:h-[calc(100vh-14rem)] lg:min-h-[640px] flex flex-col">
               {contract.documentUrl ? (
                 <iframe
                   src={`${contract.documentUrl}#toolbar=0&navpanes=0`}
@@ -411,7 +417,7 @@ export default function ContractDetailPage() {
                 />
               ) : (
                 <div className="flex-1 flex flex-col items-center justify-center gap-3 p-8 text-center bg-surface">
-                  <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center text-muted border border-line">
+                  <div className="w-14 h-14 rounded-full bg-line flex items-center justify-center text-muted border border-line">
                     <FileText className="w-7 h-7" aria-hidden="true" />
                   </div>
                   <div>
@@ -424,15 +430,15 @@ export default function ContractDetailPage() {
               )}
 
               {/* Dải chân xác thực bảo mật PAdES */}
-              <div className="px-4 py-2.5 bg-slate-50 border-t border-line flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
+              <div className="px-4 py-2.5 bg-surface-alt border-t border-line flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
+                  <ShieldCheck className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
                   <span>
                     Bảo vệ tính toàn vẹn tài liệu theo chuẩn chữ ký số <strong>PAdES</strong> (Luật GDĐT 2023).
                   </span>
                 </div>
-                <div className="flex items-center gap-1 font-mono text-[11px] text-slate-500">
-                  <Lock className="w-3 h-3 text-slate-400" />
+                <div className="flex items-center gap-1 font-mono text-[11px] text-subtle">
+                  <Lock className="w-3 h-3 text-subtle" />
                   <span>SHA-256 Verified</span>
                 </div>
               </div>
@@ -461,15 +467,15 @@ export default function ContractDetailPage() {
                 {contract.signatures.map((s) => (
                   <li
                     key={s.serial}
-                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface hover:bg-slate-50/50 transition-colors"
+                    className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface hover:bg-surface-alt/50 transition-colors"
                   >
                     <div className="min-w-0 flex items-start gap-3">
                       <div
                         className={cn(
                           "w-9 h-9 rounded-lg flex items-center justify-center shrink-0 border",
                           s.valid
-                            ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                            : "bg-red-50 text-red-700 border-red-200",
+                            ? "bg-success-subtle text-success border-success-border"
+                            : "bg-danger-subtle text-danger-hover border-danger-border",
                         )}
                       >
                         <Award className="w-5 h-5" aria-hidden="true" />
@@ -491,7 +497,7 @@ export default function ContractDetailPage() {
                         <p className="mt-0.5 text-xs text-muted">
                           Thời điểm ký: {formatDateTime(s.signedAt)}
                           {s.timestampAuthority && (
-                            <span className="ml-1 text-emerald-700 font-medium">
+                            <span className="ml-1 text-success font-medium">
                               (Dấu thời gian {s.timestampAuthority})
                             </span>
                           )}
@@ -502,8 +508,8 @@ export default function ContractDetailPage() {
                       className={cn(
                         "inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-xs font-semibold self-start sm:self-center shrink-0 ring-1 ring-inset",
                         s.valid
-                          ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
-                          : "bg-red-50 text-red-700 ring-red-600/20",
+                          ? "bg-success-subtle text-success ring-success/20"
+                          : "bg-danger-subtle text-danger-hover ring-danger/20",
                       )}
                     >
                       {s.valid ? (
@@ -528,20 +534,20 @@ export default function ContractDetailPage() {
 
         {/* CỘT PHẢI: KHUNG TAB TIẾN TRÌNH KÝ & NHẬT KÝ THAO TÁC */}
         <div className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20">
-          <section className="bg-white border border-[#E6E4DC] rounded-sm overflow-hidden flex flex-col lg:max-h-[calc(100vh-8rem)]">
+          <section className="bg-white border border-line rounded-sm overflow-hidden flex flex-col lg:max-h-[calc(100vh-8rem)]">
             {/* Tab Header */}
-            <div className="grid grid-cols-2 border-b border-[#E6E4DC] bg-[#F5F4EF]/60 shrink-0">
+            <div className="grid grid-cols-2 border-b border-line bg-page/60 shrink-0">
               <button
                 type="button"
                 onClick={() => setRightTab("signers")}
                 className={cn(
                   "flex items-center justify-center gap-2 py-3.5 px-3 text-xs font-bold border-b-2 transition-colors cursor-pointer",
                   rightTab === "signers"
-                    ? "border-[#1B4332] bg-white text-[#1A2922]"
-                    : "border-transparent text-[#2E3B33] hover:text-[#1B4332]",
+                    ? "border-primary bg-white text-fg"
+                    : "border-transparent text-muted hover:text-primary",
                 )}
               >
-                <UserCheck className="w-4 h-4 text-[#1B4332]" aria-hidden="true" />
+                <UserCheck className="w-4 h-4 text-primary" aria-hidden="true" />
                 <span>Tiến trình ({signedCount}/{totalSigners})</span>
               </button>
               <button
@@ -550,11 +556,11 @@ export default function ContractDetailPage() {
                 className={cn(
                   "flex items-center justify-center gap-2 py-3.5 px-3 text-xs font-bold border-b-2 transition-colors cursor-pointer",
                   rightTab === "audit"
-                    ? "border-[#1B4332] bg-white text-[#1A2922]"
-                    : "border-transparent text-[#2E3B33] hover:text-[#1B4332]",
+                    ? "border-primary bg-white text-fg"
+                    : "border-transparent text-muted hover:text-primary",
                 )}
               >
-                <History className="w-4 h-4 text-[#1B4332]" aria-hidden="true" />
+                <History className="w-4 h-4 text-primary" aria-hidden="true" />
                 <span>Nhật ký ({contract.events.length})</span>
               </button>
             </div>
@@ -562,10 +568,10 @@ export default function ContractDetailPage() {
             {rightTab === "signers" ? (
               <div className="overflow-y-auto flex-1">
                 {/* Thanh tiến độ phần trăm */}
-                <div className="p-4 bg-[#F5F4EF]/40 border-b border-[#E6E4DC]">
+                <div className="p-4 bg-page/40 border-b border-line">
                   <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="font-semibold text-[#2E3B33]">Tỷ lệ hoàn tất</span>
-                    <span className="font-bold tabular-nums text-[#1A2922]">
+                    <span className="font-semibold text-muted">Tỷ lệ hoàn tất</span>
+                    <span className="font-bold tabular-nums text-fg">
                       {totalSigners > 0 ? Math.round((signedCount / totalSigners) * 100) : 0}%
                     </span>
                   </div>
@@ -577,7 +583,7 @@ export default function ContractDetailPage() {
                 </div>
 
                 {/* Danh sách người ký */}
-                <ol className="relative divide-y divide-[#EFECE4]">
+                <ol className="relative divide-y divide-surface-alt">
                   {contract.signers.map((s) => {
                     const config = SIGNER_STATUS_CONFIG[s.status];
                     const isApprover = s.role === "Approver";
@@ -585,19 +591,19 @@ export default function ContractDetailPage() {
                     const isCoordinator = s.role === "Coordinator";
 
                     const roleBadge = isCoordinator ? (
-                      <span className="px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-[#FAF5E8] text-[#785616] border border-[#E8D9B5]">
+                      <span className="px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-warning-subtle text-warning border border-warning-border">
                         Người điều phối
                       </span>
                     ) : isApprover ? (
-                      <span className="px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-[#FAF5E8] text-[#785616] border border-[#E8D9B5]">
+                      <span className="px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-warning-subtle text-warning border border-warning-border">
                         Người duyệt
                       </span>
                     ) : isCc ? (
-                      <span className="px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-[#F2F4F3] text-[#3D4A43] border border-[#D5DDD8]">
+                      <span className="px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-surface-alt text-fg border border-line">
                         Nhận bản sao (Cc)
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-[#EFF5E8] text-[#1B4332] border border-[#C9DEB0]">
+                      <span className="px-2 py-0.5 rounded-sm text-[11px] font-semibold bg-primary-subtle text-primary border border-primary-border">
                         Người ký
                       </span>
                     );
@@ -620,7 +626,7 @@ export default function ContractDetailPage() {
                         key={s.order}
                         className={cn(
                           "p-4 flex items-start gap-3 transition-colors",
-                          s.status === "Current" ? "bg-[#EFF5E8]/50" : "bg-white hover:bg-[#F5F4EF]/40",
+                          s.status === "Current" ? "bg-primary-subtle/50" : "bg-white hover:bg-page/40",
                         )}
                       >
                         <div
@@ -639,7 +645,7 @@ export default function ContractDetailPage() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2 flex-wrap">
                             <div className="flex items-center gap-1.5 min-w-0">
-                              <p className="text-sm font-bold text-[#1A2922] truncate">{s.fullName}</p>
+                              <p className="text-sm font-bold text-fg truncate">{s.fullName}</p>
                               {roleBadge}
                             </div>
                             <Badge tone={config.badgeTone} size="sm">
@@ -648,12 +654,12 @@ export default function ContractDetailPage() {
                           </div>
 
                           {(s.title || s.organization) && (
-                            <p className="text-xs text-[#1A2922] mt-1 font-medium">
+                            <p className="text-xs text-fg mt-1 font-medium">
                               {[s.title, s.organization].filter(Boolean).join(" · ")}
                             </p>
                           )}
 
-                          <p className="text-xs text-[#2E3B33] truncate mt-0.5">
+                          <p className="text-xs text-muted truncate mt-0.5">
                             {s.email}
                             {s.phone ? ` · ${s.phone}` : ""}
                           </p>
@@ -664,8 +670,8 @@ export default function ContractDetailPage() {
                             s.pageNumber !== undefined &&
                             s.boxX !== undefined &&
                             s.boxY !== undefined && (
-                              <div className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-[#F5F4EF] border border-[#E6E4DC] text-[11px] font-mono text-[#2E3B33]">
-                                <MapPin className="w-3 h-3 text-[#1B4332]" />
+                              <div className="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-sm bg-page border border-line text-[11px] font-mono text-muted">
+                                <MapPin className="w-3 h-3 text-primary" />
                                 <span>
                                   Trang {s.pageNumber} · ({Math.round(s.boxX)}, {Math.round(s.boxY)}) pt
                                 </span>
@@ -673,7 +679,7 @@ export default function ContractDetailPage() {
                             )}
 
                           {s.signedAt && (
-                            <p className="mt-1.5 text-xs text-[#1B4332] font-medium flex items-center gap-1">
+                            <p className="mt-1.5 text-xs text-primary font-medium flex items-center gap-1">
                               <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                               <span>
                                 {isCoordinator ? "Điều phối" : isApprover ? "Phê duyệt" : "Ký"} lúc {formatDateTime(s.signedAt)}
@@ -695,7 +701,7 @@ export default function ContractDetailPage() {
                           )}
 
                           {s.declineReason && (
-                            <div className="mt-2 p-2 rounded-sm bg-[#FDF2F2] border border-[#EBCACA] text-xs text-[#8C2D2D]">
+                            <div className="mt-2 p-2 rounded-sm bg-danger-subtle border border-danger-border text-xs text-danger">
                               <strong>Lý do từ chối:</strong> {s.declineReason}
                             </div>
                           )}
@@ -707,10 +713,10 @@ export default function ContractDetailPage() {
               </div>
             ) : (
               <div className="p-5 overflow-y-auto flex-1">
-                <p className="text-xs text-[#2E3B33] mb-4 pb-3 border-b border-[#EFECE4]">
+                <p className="text-xs text-muted mb-4 pb-3 border-b border-surface-alt">
                   Toàn vẹn dữ liệu được chứng minh bằng chuỗi mã băm SHA-256.
                 </p>
-                <ol className="relative flex flex-col gap-5 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-[2px] before:bg-[#E6E4DC]">
+                <ol className="relative flex flex-col gap-5 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-[2px] before:bg-line">
                   {contract.events.map((ev, i) => {
                     const isFirst = i === 0;
                     return (
@@ -718,17 +724,17 @@ export default function ContractDetailPage() {
                         <span
                           className={cn(
                             "absolute left-1.5 top-1 w-3 h-3 rounded-sm border-2 bg-white",
-                            isFirst ? "border-[#1B4332] bg-[#1B4332]" : "border-[#2E3B33]",
+                            isFirst ? "border-primary bg-primary" : "border-muted",
                           )}
                           aria-hidden="true"
                         />
                         <div>
-                          <div className="flex items-center gap-1.5 text-xs text-[#2E3B33] mb-0.5">
+                          <div className="flex items-center gap-1.5 text-xs text-muted mb-0.5">
                             <Clock className="w-3 h-3 shrink-0" />
                             <span>{formatDateTime(ev.at)}</span>
                           </div>
-                          <p className="text-sm font-bold text-[#1A2922]">{ev.title}</p>
-                          <p className="text-xs text-[#2E3B33] leading-relaxed mt-0.5">{ev.detail}</p>
+                          <p className="text-sm font-bold text-fg">{ev.title}</p>
+                          <p className="text-xs text-muted leading-relaxed mt-0.5">{ev.detail}</p>
                         </div>
                       </li>
                     );
@@ -765,20 +771,26 @@ export default function ContractDetailPage() {
           <p className="text-sm text-fg leading-relaxed">
             Hợp đồng <strong className="font-mono bg-strip px-1.5 py-0.5 rounded border border-line">{contract.code}</strong> sẽ được khóa nội dung và gửi email kèm mã OTP xác thực tới người ký đầu tiên theo thứ tự.
           </p>
-          <div className="p-3.5 rounded-lg bg-[#EFF5E8] border border-[#C9DEB0] text-xs text-primary leading-relaxed flex items-start gap-2">
+          <div className="p-3.5 rounded-lg bg-primary-subtle border border-primary-border text-xs text-primary leading-relaxed flex items-start gap-2">
             <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               Thao tác này sẽ trừ <strong>01 lượt</strong> hợp đồng trong gói thuê bao doanh nghiệp của bạn.
             </span>
           </div>
-          <Input
-            label="Hạn ký hợp đồng"
-            type="datetime-local"
-            required
-            value={dueAt}
-            onChange={(e) => setDueAt(e.target.value)}
-            helperText="Sau thời gian này, các bên chưa ký sẽ không thể truy cập link để ký tên."
-          />
+          {savedDueAt ? (
+            <p className="text-sm text-fg">
+              Hạn ký: <strong className="font-medium">{formatDateTime(savedDueAt)}</strong>
+            </p>
+          ) : (
+            <Input
+              label="Hạn ký hợp đồng"
+              type="datetime-local"
+              required
+              value={dueAt}
+              onChange={(e) => setDueAt(e.target.value)}
+              helperText="Sau thời gian này, các bên chưa ký sẽ không thể truy cập link để ký tên."
+            />
+          )}
         </div>
       </Dialog>
 

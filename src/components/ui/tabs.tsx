@@ -86,7 +86,7 @@ export function Tabs({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "relative flex items-center gap-6 border-b border-line overflow-x-auto",
+        "relative flex items-center gap-6 border-b border-line overflow-x-auto no-scrollbar",
         className,
       )}
     >
@@ -106,19 +106,19 @@ export function Tabs({
             onClick={() => !tab.disabled && onChange(tab.id)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
-              "inline-flex items-center gap-2 h-11 px-1 text-sm font-semibold cursor-pointer whitespace-nowrap select-none",
+              "inline-flex items-center gap-2 h-10 px-0.5 text-sm font-medium cursor-pointer whitespace-nowrap select-none",
               "disabled:opacity-50 disabled:cursor-not-allowed",
-              selected ? "text-primary" : "text-muted hover:text-fg",
+              selected ? "text-fg font-semibold" : "text-muted hover:text-fg",
             )}
           >
             <span>{tab.label}</span>
             {typeof tab.count === "number" && (
               <span
                 className={cn(
-                  "inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded-full text-xs font-semibold tabular-nums",
+                  "inline-flex items-center justify-center min-w-[22px] h-5 px-1.5 rounded text-xs font-medium tabular-nums",
                   selected
                     ? "bg-selected text-primary"
-                    : "bg-strip text-muted border border-line",
+                    : "bg-page text-muted",
                 )}
               >
                 {tab.count}
@@ -130,7 +130,7 @@ export function Tabs({
       {indicator && (
         <span
           aria-hidden="true"
-          className="absolute -bottom-px left-0 h-[2.5px] rounded-t-full bg-primary transition-[transform,width] duration-200 ease-out pointer-events-none"
+          className="absolute -bottom-px left-0 h-0.5 bg-primary transition-[transform,width] duration-200 ease-out pointer-events-none"
           style={{ width: indicator.width, transform: `translateX(${indicator.left}px)` }}
         />
       )}

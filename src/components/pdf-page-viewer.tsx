@@ -140,7 +140,7 @@ export function PdfPageViewer({ file, pageNumber, onLoaded }: PdfPageViewerProps
   return (
     // Chỉ giữ chiều cao tối thiểu khi chưa có trang: nếu không, trang bị căn giữa và lệch khỏi tọa độ ô ký.
     <div
-      className={`relative w-full bg-slate-50 rounded-sm overflow-hidden ${
+      className={`relative w-full bg-surface-alt rounded-sm overflow-hidden ${
         loading || error ? "min-h-[780px] flex items-center justify-center" : ""
       }`}
     >

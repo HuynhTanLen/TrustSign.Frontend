@@ -51,7 +51,7 @@ export function EkycCard() {
               <p className="text-muted">Tài khoản chưa xác minh danh tính. Quá trình mất khoảng 2 phút.</p>
             )}
           </div>
-          <Button variant="accent" glow onClick={() => setMode("camera")}>
+          <Button variant="accent" onClick={() => setMode("camera")}>
             <ScanFace className="mr-1.5 h-4 w-4" aria-hidden="true" />
             Xác minh ngay
           </Button>

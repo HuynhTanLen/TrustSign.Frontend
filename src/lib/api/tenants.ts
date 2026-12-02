@@ -14,6 +14,14 @@ export interface TenantDto {
   createdAt: string;
   representativeName?: string | null;
   representativeTitle?: string | null;
+  representativeEmail?: string | null;
+  /** true: người đại diện theo pháp luật trực tiếp ký; các trường signatory* khi đó là null. */
+  signatorySameAsRepresentative?: boolean;
+  signatoryName?: string | null;
+  signatoryTitle?: string | null;
+  signatoryEmail?: string | null;
+  /** Căn cứ ủy quyền, ví dụ "Giấy ủy quyền số 01/2026/UQ ngày 02/12/2026". */
+  signatoryAuthorization?: string | null;
   phone?: string | null;
   verificationStatus: TenantVerificationStatus;
   verificationRejectReason?: string | null;
@@ -47,6 +55,12 @@ export interface CreateTenantRequest {
   representativeName?: string;
   representativeTitle?: string;
   phone?: string;
+  representativeEmail?: string;
+  signatorySameAsRepresentative?: boolean;
+  signatoryName?: string | null;
+  signatoryTitle?: string | null;
+  signatoryEmail?: string | null;
+  signatoryAuthorization?: string | null;
 }
 
 export interface UpdateTenantRequest {
@@ -57,6 +71,12 @@ export interface UpdateTenantRequest {
   phone?: string;
   representativeName?: string;
   representativeTitle?: string;
+  representativeEmail?: string;
+  signatorySameAsRepresentative?: boolean;
+  signatoryName?: string | null;
+  signatoryTitle?: string | null;
+  signatoryEmail?: string | null;
+  signatoryAuthorization?: string | null;
 }
 
 export interface TenantMemberDto {
@@ -166,3 +186,17 @@ export const tenantsApi = {
     return res;
   },
 };
+
+/** Người ký hợp đồng thay mặt doanh nghiệp: người đại diện, hoặc người được ủy quyền nếu doanh nghiệp đã khai. */
+export function tenantSigner(t?: TenantDto | null) {
+  if (!t) return null;
+  if (t.signatorySameAsRepresentative === false) {
+    return {
+      name: t.signatoryName ?? "",
+      title: t.signatoryTitle ?? "",
+      email: t.signatoryEmail ?? "",
+      authorization: t.signatoryAuthorization || null,
+    };
+  }
+  return { name: t.representativeName ?? "", title: t.representativeTitle ?? "", email: t.representativeEmail ?? "", authorization: null };
+}

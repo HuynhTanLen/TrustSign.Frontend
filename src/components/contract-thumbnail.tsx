@@ -22,16 +22,16 @@ export function ContractThumbnail({
 }) {
   return (
     <div
-      className={`relative bg-white border border-[#E6E4DC] rounded-sm overflow-hidden select-none ${
+      className={`relative bg-white border border-line rounded-sm overflow-hidden select-none ${
         compact ? "p-3.5" : "p-5 shadow-sm"
       }`}
     >
       {/* Header Quốc hiệu */}
-      <div className="text-center border-b border-[#EFECE4] pb-2 mb-2.5">
-        <p className="text-[8px] font-bold uppercase tracking-wider text-[#1A2922]">
+      <div className="text-center border-b border-surface-alt pb-2 mb-2.5">
+        <p className="text-[8px] font-bold uppercase tracking-wider text-fg">
           CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
         </p>
-        <p className="text-[7px] font-semibold text-[#2E3B33] underline underline-offset-2">
+        <p className="text-[7px] font-semibold text-muted underline underline-offset-2">
           Độc lập - Tự do - Hạnh phúc
         </p>
       </div>
@@ -39,43 +39,43 @@ export function ContractThumbnail({
       {/* Tiêu đề hợp đồng */}
       <div className="text-center mb-2.5">
         <p
-          className={`font-extrabold uppercase text-[#1B4332] leading-tight line-clamp-1 ${
+          className={`font-semibold uppercase text-primary leading-tight line-clamp-1 ${
             compact ? "text-[10px]" : "text-xs"
           }`}
         >
           {title}
         </p>
         {code && (
-          <p className="font-mono text-[8px] text-[#2E3B33] mt-0.5">Số: {code}</p>
+          <p className="font-mono text-[8px] text-muted mt-0.5">Số: {code}</p>
         )}
       </div>
 
       {/* Nội dung mô phỏng */}
-      <div className="space-y-1.5 text-[8px] text-[#2E3B33]">
+      <div className="space-y-1.5 text-[8px] text-muted">
         <div className="flex items-center gap-1.5">
-          <span className="font-bold text-[#1A2922] shrink-0">BÊN A:</span>
+          <span className="font-bold text-fg shrink-0">BÊN A:</span>
           <span className="truncate font-medium">{partyA}</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="font-bold text-[#1A2922] shrink-0">BÊN B:</span>
+          <span className="font-bold text-fg shrink-0">BÊN B:</span>
           <span className="truncate font-medium">{partyB}</span>
         </div>
 
         <div className="pt-1.5 space-y-1">
-          <span className="block h-1.5 w-full rounded-sm bg-[#EFECE4]" />
-          <span className="block h-1.5 w-11/12 rounded-sm bg-[#EFECE4]" />
-          {!compact && <span className="block h-1.5 w-4/5 rounded-sm bg-[#EFECE4]" />}
+          <span className="block h-1.5 w-full rounded-sm bg-surface-alt" />
+          <span className="block h-1.5 w-11/12 rounded-sm bg-surface-alt" />
+          {!compact && <span className="block h-1.5 w-4/5 rounded-sm bg-surface-alt" />}
         </div>
       </div>
 
       {/* Khu vực chữ ký 2 bên */}
-      <div className="mt-3 pt-2.5 border-t border-[#EFECE4] grid grid-cols-2 gap-2 text-center">
-        <div className="border border-dashed border-[#C9DEB0] bg-[#EFF5E8]/60 rounded-sm p-1.5">
-          <p className="text-[7px] font-bold uppercase text-[#1B4332]">Đại diện Bên A</p>
+      <div className="mt-3 pt-2.5 border-t border-surface-alt grid grid-cols-2 gap-2 text-center">
+        <div className="border border-dashed border-primary-border bg-primary-subtle/60 rounded-sm p-1.5">
+          <p className="text-[7px] font-bold uppercase text-primary">Đại diện Bên A</p>
           {/* Nét chữ ký tay SVG */}
           <svg
             viewBox="0 0 90 26"
-            className="w-16 h-5 mx-auto my-0.5 text-[#1B4332]"
+            className="w-16 h-5 mx-auto my-0.5 text-primary"
             fill="none"
             aria-hidden="true"
           >
@@ -88,18 +88,18 @@ export function ContractThumbnail({
             />
           </svg>
           {signed && (
-            <span className="inline-flex items-center gap-0.5 text-[7px] font-bold text-[#1B4332]">
+            <span className="inline-flex items-center gap-0.5 text-[7px] font-bold text-primary">
               <Check className="w-2.5 h-2.5" aria-hidden="true" />
               Đã ký số PAdES
             </span>
           )}
         </div>
 
-        <div className="border border-dashed border-[#E6E4DC] bg-[#F5F4EF]/70 rounded-sm p-1.5">
-          <p className="text-[7px] font-bold uppercase text-[#1A2922]">Đại diện Bên B</p>
+        <div className="border border-dashed border-line bg-page/70 rounded-sm p-1.5">
+          <p className="text-[7px] font-bold uppercase text-fg">Đại diện Bên B</p>
           <svg
             viewBox="0 0 90 26"
-            className="w-16 h-5 mx-auto my-0.5 text-[#1A2922]"
+            className="w-16 h-5 mx-auto my-0.5 text-fg"
             fill="none"
             aria-hidden="true"
           >
@@ -111,8 +111,8 @@ export function ContractThumbnail({
               strokeLinejoin="round"
             />
           </svg>
-          <span className="inline-flex items-center gap-0.5 text-[7px] font-semibold text-[#2E3B33]">
-            <ShieldCheck className="w-2.5 h-2.5 text-[#1B4332]" aria-hidden="true" />
+          <span className="inline-flex items-center gap-0.5 text-[7px] font-semibold text-muted">
+            <ShieldCheck className="w-2.5 h-2.5 text-primary" aria-hidden="true" />
             Xác thực OTP
           </span>
         </div>

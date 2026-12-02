@@ -67,7 +67,7 @@ export default function AdminTenantProfilePage() {
       />
 
       {t.isLocked && (
-        <p className="rounded-sm border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+        <p className="rounded-sm border border-danger-border bg-danger-subtle px-4 py-3 text-sm text-danger-hover">
           Khóa lúc {formatDateTime(t.lockedAt)}. Lý do: {t.lockReason}
         </p>
       )}
@@ -81,7 +81,7 @@ export default function AdminTenantProfilePage() {
               bare
               rows={t.members}
               getRowKey={(m) => m.userId}
-              empty={<p className="p-4 text-sm text-[#2E3B33]">Chưa có thành viên.</p>}
+              empty={<p className="p-4 text-sm text-muted">Chưa có thành viên.</p>}
               columns={[
                 {
                   key: "name",
@@ -90,7 +90,7 @@ export default function AdminTenantProfilePage() {
                   render: (m) => (
                     <Link
                       href={`/admin/users/${m.userId}`}
-                      className="font-bold text-[#1B4332] hover:underline underline-offset-4"
+                      className="font-bold text-primary hover:underline underline-offset-4"
                     >
                       {m.fullName}
                     </Link>
@@ -105,17 +105,17 @@ export default function AdminTenantProfilePage() {
           </Card>
 
           <Card title={`Thống kê hợp đồng (${totalContracts})`} icon={FileText}>
-            <p className="text-xs text-[#2E3B33] mb-4">
+            <p className="text-xs text-muted mb-4">
               Chỉ hiển thị số lượng theo trạng thái; quản trị nền tảng không xem nội dung hợp đồng của doanh nghiệp.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {CONTRACT_STATUS_META.map((item) => (
                 <div
                   key={item.status}
-                  className="border-t-2 border-[#E6E4DC] bg-[#F5F4EF]/60 px-3.5 py-2.5 rounded-sm flex items-center justify-between"
+                  className="border-t-2 border-line bg-page/60 px-3.5 py-2.5 rounded-sm flex items-center justify-between"
                 >
-                  <span className="text-xs font-semibold text-[#2E3B33]">{item.label}</span>
-                  <span className="font-mono text-base font-extrabold text-[#1A2922] tabular-nums">
+                  <span className="text-xs font-semibold text-muted">{item.label}</span>
+                  <span className="font-mono text-base font-semibold text-fg tabular-nums">
                     {t.contractCounts[item.status] ?? 0}
                   </span>
                 </div>
@@ -161,7 +161,7 @@ export default function AdminTenantProfilePage() {
                 ]}
               />
             ) : (
-              <p className="text-sm text-[#2E3B33]">Doanh nghiệp chưa có thuê bao.</p>
+              <p className="text-sm text-muted">Doanh nghiệp chưa có thuê bao.</p>
             )}
           </Card>
 

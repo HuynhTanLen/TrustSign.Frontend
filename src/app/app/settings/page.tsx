@@ -2,9 +2,10 @@
 
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
-import { useWorkspace } from "@/lib/workspace-context";
+import { TENANT_ROLE_LABELS, useWorkspace } from "@/lib/workspace-context";
 import { authApi, UserDto } from "@/lib/api/auth";
-import { tenantsApi, TenantDto } from "@/lib/api/tenants";
+import { tenantsApi, type CreateTenantRequest, type TenantDto } from "@/lib/api/tenants";
+import { TenantForm } from "@/components/tenant-form";
 import { ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { PageHeader } from "@/components/ui/page-header";
@@ -12,6 +13,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
+import { MembersPanel } from "@/components/members-panel";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
@@ -23,20 +25,16 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_RULE, isAcceptablePassword } from "@/lib/
 import { GOOGLE_SIGN_IN_ENABLED, GoogleSignInCancelled, getGoogleIdToken } from "@/lib/firebase";
 import {
   Briefcase,
-  Building2,
   CircleAlert,
-  FileText,
   KeyRound,
   Lock,
   Mail,
-  MapPin,
   Phone,
   ShieldCheck,
   User,
 } from "lucide-react";
 
 const VN_PHONE_REGEX = /^(0|\+84)\d{9}$/;
-const TAX_CODE_REGEX = /^\d{10}(-\d{3})?$/;
 
 function AvatarEditor({ user, refreshUser }: { user: UserDto; refreshUser: () => Promise<void> }) {
   const { toast } = useToast();
@@ -384,162 +382,43 @@ function CompanyForm({
   onUpdated: () => void;
 }) {
   const { toast } = useToast();
-  const [companyName, setCompanyName] = React.useState(tenant.name || "");
-  const [taxCode, setTaxCode] = React.useState(tenant.taxCode || "");
-  const [taxCodeError, setTaxCodeError] = React.useState<string | null>(null);
-  const [address, setAddress] = React.useState(tenant.address || "");
-  const [contactEmail, setContactEmail] = React.useState(tenant.contactEmail || "");
-  const [companyPhone, setCompanyPhone] = React.useState(tenant.phone || "");
-  const [repName, setRepName] = React.useState(tenant.representativeName || "");
-  const [repTitle, setRepTitle] = React.useState(tenant.representativeTitle || "");
+  const { user, currentRole } = useWorkspace();
   const [isSaving, setIsSaving] = React.useState(false);
 
-  const handleTaxCodeChange = (val: string) => {
-    setTaxCode(val);
-    const trimmed = val.trim();
-    if (trimmed && !TAX_CODE_REGEX.test(trimmed)) {
-      setTaxCodeError("Mã số thuế không đúng định dạng (10 số hoặc 13 số dạng 1234567890-123)");
-    } else {
-      setTaxCodeError(null);
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedName = companyName.trim();
-    if (!trimmedName || trimmedName.length > 200) {
-      toast("Tên doanh nghiệp là bắt buộc và tối đa 200 ký tự", "error");
-      return;
-    }
-
-    const trimmedTaxCode = taxCode.trim();
-    if (trimmedTaxCode && !TAX_CODE_REGEX.test(trimmedTaxCode)) {
-      setTaxCodeError("Mã số thuế không đúng định dạng (10 số hoặc 13 số dạng 1234567890-123)");
-      return;
-    }
-
+  const handleSubmit = async (data: CreateTenantRequest) => {
     setIsSaving(true);
     try {
-      await tenantsApi.updateCurrent({
-        name: trimmedName,
-        taxCode: trimmedTaxCode || undefined,
-        address: address.trim() || undefined,
-        contactEmail: contactEmail.trim() || undefined,
-        phone: companyPhone.trim() || undefined,
-        representativeName: repName.trim() || undefined,
-        representativeTitle: repTitle.trim() || undefined,
-      });
+      await tenantsApi.updateCurrent(data);
       onUpdated();
-      toast("Đã cập nhật thông tin doanh nghiệp thành công", "success");
+      toast("Đã lưu thông tin doanh nghiệp.", "success");
     } catch (err) {
-      toast(err instanceof ApiError ? err.message : "Cập nhật thông tin doanh nghiệp thất bại", "error");
+      toast(err instanceof ApiError ? err.message : "Không lưu được thông tin doanh nghiệp.", "error");
     } finally {
       setIsSaving(false);
     }
   };
 
   return (
-    <Card
-      title="Thông tin pháp nhân doanh nghiệp"
-      description="Thông tin doanh nghiệp sẽ được dùng để tự động điền phần Bên A khi tạo hợp đồng."
-      icon={Building2}
-      actions={
-        <Badge tone={isOwner ? "completed" : "draft"}>
-          {isOwner ? "Chủ doanh nghiệp" : "Chế độ chỉ xem"}
-        </Badge>
-      }
-      bodyClassName="p-6"
-    >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {!isOwner && (
-          <div className="p-3.5 rounded-lg border border-line bg-page text-sm text-muted flex items-start gap-2.5">
-            <Building2 className="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
-            <span>
-              Chỉ Chủ doanh nghiệp (TenantOwner) mới có quyền chỉnh sửa thông tin pháp nhân. Các thành viên khác chỉ có quyền xem.
-            </span>
-          </div>
-        )}
-
-        <Input
-          label="Tên doanh nghiệp / Đơn vị"
-          required
-          maxLength={200}
-          value={companyName}
-          onChange={(e) => setCompanyName(e.target.value)}
-          disabled={!isOwner}
-          leftIcon={<Building2 className="w-4 h-4" aria-hidden="true" />}
-        />
-
-        <Input
-          label="Mã số thuế"
-          value={taxCode}
-          onChange={(e) => handleTaxCodeChange(e.target.value)}
-          disabled={!isOwner}
-          leftIcon={<FileText className="w-4 h-4" aria-hidden="true" />}
-          error={taxCodeError || undefined}
-          helperText={!taxCodeError ? "Định dạng 10 số hoặc 13 số (ví dụ: 0101234567 hoặc 0101234567-001)" : undefined}
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input
-            label="Người đại diện pháp luật"
-            value={repName}
-            disabled
-            placeholder="Chưa đồng bộ eKYC"
-            leftIcon={<User className="w-4 h-4" aria-hidden="true" />}
-            helperText="Tự động đồng bộ từ CCCD đã xác minh (eKYC) của Chủ doanh nghiệp."
-          />
-
-          <Input
-            label="Chức vụ người đại diện"
-            value={repTitle}
-            onChange={(e) => setRepTitle(e.target.value)}
-            disabled={!isOwner}
-            placeholder="Giám đốc / Tổng giám đốc"
-            leftIcon={<Briefcase className="w-4 h-4" aria-hidden="true" />}
-            helperText="Ví dụ: Giám đốc, Tổng giám đốc, Chủ tịch HĐQT"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input
-            label="Số điện thoại doanh nghiệp"
-            value={companyPhone}
-            onChange={(e) => setCompanyPhone(e.target.value)}
-            disabled={!isOwner}
-            placeholder="0241234567 hoặc 0901234567"
-            leftIcon={<Phone className="w-4 h-4" aria-hidden="true" />}
-          />
-
-          <Input
-            label="Email liên hệ doanh nghiệp"
-            type="email"
-            value={contactEmail}
-            onChange={(e) => setContactEmail(e.target.value)}
-            disabled={!isOwner}
-            placeholder="lienhe@doanhnghiep.vn"
-            leftIcon={<Mail className="w-4 h-4" aria-hidden="true" />}
-          />
-        </div>
-
-        <Input
-          label="Địa chỉ trụ sở chính"
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          disabled={!isOwner}
-          placeholder="Tầng 5, Tòa nhà Landmark, Hà Nội"
-          leftIcon={<MapPin className="w-4 h-4" aria-hidden="true" />}
-        />
-
-        {isOwner && (
-          <div className="flex justify-end pt-3">
-            <Button type="submit" variant="primary" isLoading={isSaving}>
+    <div className="flex flex-col gap-3">
+      {!isOwner && (
+        <p className="p-3 rounded border border-line bg-surface text-sm text-muted">
+          Chỉ Chủ doanh nghiệp được sửa thông tin này.
+        </p>
+      )}
+      <TenantForm
+        tenant={tenant}
+        readOnly={!isOwner}
+        account={{ name: user?.fullName ?? "", email: user?.email ?? "", role: TENANT_ROLE_LABELS[currentRole] }}
+        onSubmit={handleSubmit}
+        actions={
+          isOwner && (
+            <Button type="submit" isLoading={isSaving}>
               Lưu thông tin doanh nghiệp
             </Button>
-          </div>
-        )}
-      </form>
-    </Card>
+          )
+        }
+      />
+    </div>
   );
 }
 
@@ -559,13 +438,10 @@ function CompanyTab({
 
   if (isLoading || !tenant) {
     return (
-      <Card title="Thông tin pháp nhân doanh nghiệp" icon={Building2} bodyClassName="p-6">
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-          <Skeleton className="h-10 w-full" />
-        </div>
-      </Card>
+      <div className="flex flex-col gap-4">
+        <Skeleton className="h-40 w-full" />
+        <Skeleton className="h-40 w-full" />
+      </div>
     );
   }
 
@@ -581,15 +457,15 @@ function SettingsContent() {
   const { user, currentRole, refreshUser } = useWorkspace();
   // Trang tạo hợp đồng chuyển tới đây (?tab=security) khi người dùng chưa xác minh danh tính.
   const tabParam = useSearchParams().get("tab");
-  const initialTab = ["security", "company"].find((id) => id === tabParam) ?? "profile";
+  const initialTab = ["security", "company", "members"].find((id) => id === tabParam) ?? "profile";
   const [activeTab, setActiveTab] = React.useState<string>(initialTab);
   const isOwner = currentRole === "TenantOwner";
 
   return (
     <div className="flex flex-col gap-6 max-w-4xl mx-auto">
       <PageHeader
-        title="Cài đặt tài khoản & Doanh nghiệp"
-        description="Quản lý hồ sơ cá nhân, mật khẩu bảo mật và thông tin pháp nhân tổ chức."
+        title="Cài đặt"
+        description="Hồ sơ cá nhân, bảo mật, thông tin doanh nghiệp và thành viên."
       />
 
       <Tabs
@@ -599,6 +475,7 @@ function SettingsContent() {
           { id: "profile", label: "Hồ sơ cá nhân" },
           { id: "security", label: "Bảo mật & Mật khẩu" },
           { id: "company", label: "Doanh nghiệp" },
+          ...(isOwner ? [{ id: "members", label: "Thành viên" }] : []),
         ]}
       />
 
@@ -617,6 +494,8 @@ function SettingsContent() {
       {activeTab === "company" && (
         <CompanyTab isOwner={isOwner} refreshUser={refreshUser} />
       )}
+
+      {activeTab === "members" && isOwner && <MembersPanel />}
     </div>
   );
 }

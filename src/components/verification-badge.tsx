@@ -3,19 +3,19 @@ import { TENANT_VERIFICATION_LABELS, type TenantVerificationStatus } from "@/lib
 
 const META: Record<TenantVerificationStatus, { style: string; Icon: typeof ShieldCheck }> = {
   Unverified: {
-    style: "bg-[#475569] text-white border-[#334155]",
+    style: "bg-muted text-white border-fg",
     Icon: ShieldAlert,
   },
   Pending: {
-    style: "bg-[#B45309] text-white border-[#92400E]",
+    style: "bg-warning text-white border-warning",
     Icon: Clock,
   },
   Verified: {
-    style: "bg-[#1B4332] text-white border-[#143326]",
+    style: "bg-primary text-white border-primary-hover",
     Icon: ShieldCheck,
   },
   Rejected: {
-    style: "bg-[#991B1B] text-white border-[#7F1D1D]",
+    style: "bg-danger text-white border-danger",
     Icon: ShieldX,
   },
 };

@@ -3,17 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  ArrowUpRight,
-  CheckCircle2,
-  Clock,
-  FileEdit,
-  FilePenLine,
-  FileText,
-  Plus,
-  ShieldCheck,
-  UserCog,
-} from "lucide-react";
+import { FileText, Plus } from "lucide-react";
 import { tenantsApi, type TenantDto } from "@/lib/api/tenants";
 import { subscriptionApi, type CurrentSubscription } from "@/lib/api/subscription";
 import { contractsApi, type ContractListItem } from "@/lib/api/contracts";
@@ -25,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/chart";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorState } from "@/components/ui/error-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table } from "@/components/ui/table";
 
@@ -34,43 +25,24 @@ interface WorkspaceOverviewData {
   contracts: ContractListItem[];
 }
 
-function getGreeting(): string {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Chào buổi sáng";
-  if (hour < 18) return "Chào buổi chiều";
-  return "Chào buổi tối";
-}
-
 type ContractFilter = "all" | "active" | "completed" | "draft";
 
-function LifecyclePip({ status }: { status: ContractListItem["status"] }) {
-  const stage =
-    status === "Completed"
-      ? 4
-      : status === "Signing"
-      ? 3
-      : status === "Pending"
-      ? 2
-      : 1;
-  const muted = status === "Declined" || status === "Cancelled" || status === "Expired";
+const LANES: { id: Exclude<ContractFilter, "all">; label: string; sub: string }[] = [
+  { id: "active", label: "Đang chờ ký", sub: "Đã gửi, chưa ký xong" },
+  { id: "completed", label: "Đã hoàn tất", sub: "Các bên đã ký đủ" },
+  { id: "draft", label: "Bản nháp", sub: "Chưa gửi đi" },
+];
 
-  return (
-    <div className="flex items-center gap-1 mt-1" aria-label={`Tiến độ: ${status}`}>
-      {[1, 2, 3, 4].map((step) => (
-        <span
-          key={step}
-          className={`h-1 w-4 rounded-sm ${
-            muted ? "bg-rose-300" : step <= stage ? "bg-[#1B4332]" : "bg-[#E6E4DC]"
-          }`}
-        />
-      ))}
-    </div>
-  );
+function matches(c: ContractListItem, f: ContractFilter) {
+  if (f === "active") return c.status === "Pending" || c.status === "Signing" || c.status === "PendingApproval";
+  if (f === "completed") return c.status === "Completed";
+  if (f === "draft") return c.status === "Draft";
+  return true;
 }
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { user, activeTenantId, openProfileModal } = useWorkspace();
+  const { user, activeTenantId } = useWorkspace();
 
   const { data, error, isLoading, isRefreshing, reload } = useApi<WorkspaceOverviewData>(
     `m1-m3-overview:${activeTenantId}`,
@@ -80,13 +52,13 @@ export default function DashboardPage() {
         subscriptionApi.current().catch(() => null),
         contractsApi.list().catch(() => []),
       ]);
-      return {
-        tenants,
-        subscription: subscriptionResult,
-        contracts: contractsResult,
-      };
+      return { tenants, subscription: subscriptionResult, contracts: contractsResult };
     },
   );
+
+  const [filter, setFilter] = React.useState<ContractFilter>("all");
+  const contracts = React.useMemo(() => data?.contracts ?? [], [data?.contracts]);
+  const filtered = React.useMemo(() => contracts.filter((c) => matches(c, filter)), [contracts, filter]);
 
   const activeTenant = data?.tenants.find((t) => t.id === activeTenantId);
   const sub = data?.subscription;
@@ -94,283 +66,70 @@ export default function DashboardPage() {
   const quotaLimit = sub?.quotaLimit ?? 0;
   const quotaRatio = quotaLimit > 0 ? quotaUsed / quotaLimit : 0;
 
-  const completedContracts = data?.contracts.filter((c) => c.status === "Completed").length ?? 0;
-  const pendingContracts =
-    data?.contracts.filter((c) => c.status === "Pending" || c.status === "Signing").length ?? 0;
-  const draftContracts = data?.contracts.filter((c) => c.status === "Draft").length ?? 0;
-
-  const [filter, setFilter] = React.useState<ContractFilter>("all");
-  const filteredContracts = React.useMemo(() => {
-    const list = data?.contracts ?? [];
-    switch (filter) {
-      case "active":
-        return list.filter((c) => c.status === "Pending" || c.status === "Signing");
-      case "completed":
-        return list.filter((c) => c.status === "Completed");
-      case "draft":
-        return list.filter((c) => c.status === "Draft");
-      default:
-        return list;
-    }
-  }, [data?.contracts, filter]);
-
-  const greeting = React.useMemo(() => getGreeting(), []);
-
   if (error) {
     return <ErrorState error={error} onRetry={reload} />;
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      {/* ==========================================================
-          LEFT RAIL (3/12): WORKSPACE IDENTITY, ACTIONS & QUOTA
-          ========================================================== */}
-      <aside className="lg:col-span-3 lg:sticky lg:top-24 flex flex-col gap-5">
-        {/* Greeting & Primary Actions */}
-        <div className="bg-white border border-[#E6E4DC] rounded-sm p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#1B4332]">
-            {greeting}
-          </p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#1A2922] leading-snug">
-            <span className="font-serif italic font-normal text-[#1B4332]">
-              {user.fullName || "Quý khách"}
-            </span>
-          </h1>
+    <div className="flex flex-col gap-5">
+      <PageHeader
+        title="Tổng quan"
+        description={activeTenant?.name}
+        actions={
+          <Link href="/app/contracts/new">
+            <Button leftIcon={<Plus />}>Soạn hợp đồng</Button>
+          </Link>
+        }
+      />
 
-          <div className="mt-5 flex flex-col gap-2">
-            <Link href="/app/contracts/new" className="block">
-              <Button
-                variant="primary"
-                size="md"
-                fullWidth
-                className="rounded-sm"
-                leftIcon={<Plus className="w-4 h-4" />}
-              >
-                Soạn hợp đồng mới
-              </Button>
-            </Link>
-            <div className="grid grid-cols-2 gap-2">
-              <Link href="/app/templates" className="block">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  fullWidth
-                  className="rounded-sm"
-                  leftIcon={<FilePenLine className="w-3.5 h-3.5" />}
-                >
-                  Mẫu
-                </Button>
-              </Link>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                fullWidth
-                onClick={openProfileModal}
-                className="rounded-sm"
-                leftIcon={<UserCog className="w-3.5 h-3.5" />}
-              >
-                Hồ sơ
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Quota & Subscription */}
-        <div className="bg-white border border-[#E6E4DC] rounded-sm p-5">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-[#E6E4DC]">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#2E3B33]">
-              Hạn mức &amp; Gói
-            </span>
-            {sub && <Badge subscriptionStatus={sub.status} size="sm" />}
-          </div>
-
-          {isLoading || !data ? (
-            <div className="mt-4 space-y-2">
-              <Skeleton className="h-5 w-24" />
-              <Skeleton className="h-2 w-full" />
-            </div>
-          ) : (
-            <div className="mt-4">
-              <div className="flex items-baseline justify-between">
-                <span className="text-xl font-black text-[#1A2922] tabular-nums">
-                  {quotaUsed} / {quotaLimit}
-                </span>
-                <span className="text-xs text-[#2E3B33]">lượt gửi ký</span>
-              </div>
-              <Progress
-                value={quotaUsed}
-                max={quotaLimit}
-                tone={quotaRatio >= 0.9 ? "danger" : quotaRatio >= 0.7 ? "warning" : "primary"}
-                label="Hạn mức hợp đồng đã gửi"
-                className="h-1.5 mt-2.5"
-              />
-              {sub && (
-                <div className="mt-4 pt-3 border-t border-[#EFECE4] flex items-center justify-between text-xs">
-                  <div>
-                    <p className="font-bold text-[#1A2922]">
-                      {sub.planName} · {formatMoney(sub.price)}
-                    </p>
-                    <p className="text-[11px] text-[#2E3B33]">
-                      HSD: {formatDate(sub.expiresAt)}
-                    </p>
-                  </div>
-                  <Link
-                    href="/app/billing"
-                    className="font-bold text-[#1B4332] hover:underline underline-offset-4 inline-flex items-center gap-0.5 shrink-0"
-                  >
-                    Nâng cấp
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-
-        {/* Entity Summary */}
-        <div className="bg-white border border-[#E6E4DC] rounded-sm p-5">
-          <div className="flex items-center justify-between pb-3 mb-3 border-b border-[#E6E4DC]">
-            <span className="text-[11px] font-bold uppercase tracking-wider text-[#2E3B33]">
-              Pháp nhân
-            </span>
-            {activeTenant && (
-              <span
-                className={`text-[11px] font-bold px-2 py-0.5 rounded-sm ${
-                  activeTenant.status === "Active"
-                    ? "bg-[#EFF5E8] text-[#1B4332]"
-                    : "bg-rose-50 text-rose-700"
-                }`}
-              >
-                {activeTenant.status === "Active" ? "Hoạt động" : "Tạm khóa"}
-              </span>
-            )}
-          </div>
-
-          {isLoading || !activeTenant ? (
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-3/4" />
-              <Skeleton className="h-3 w-1/2" />
-            </div>
-          ) : (
-            <dl className="space-y-2.5 text-xs">
-              <div>
-                <dt className="text-[#2E3B33]">Mã số thuế</dt>
-                <dd className="font-mono font-bold text-[#1A2922] mt-0.5">
-                  {activeTenant.taxCode || "Chưa cập nhật"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[#2E3B33]">Email thông báo</dt>
-                <dd className="font-medium text-[#1A2922] break-all mt-0.5">
-                  {activeTenant.contactEmail || user.email}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-[#2E3B33]">Địa chỉ</dt>
-                <dd className="text-[#2E3B33] break-words mt-0.5">
-                  {activeTenant.address || "Chưa cập nhật"}
-                </dd>
-              </div>
-            </dl>
-          )}
-        </div>
-      </aside>
-
-      {/* ==========================================================
-          MAIN STAGE (9/12): CLICKABLE LANES + CONTRACT PIPELINE
-          ========================================================== */}
-      <div className="lg:col-span-9 flex flex-col gap-7">
-        {/* 3 Clickable Tri-State Lanes (DocuSign / PandaDoc Command Pattern) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {[
-            {
-              id: "active" as const,
-              label: "Đang chờ / Đang ký",
-              count: pendingContracts,
-              sub: "Cần theo dõi luồng ký",
-              icon: Clock,
-            },
-            {
-              id: "completed" as const,
-              label: "Hoàn tất PAdES",
-              count: completedContracts,
-              sub: "Đã đóng dấu & lưu hash",
-              icon: CheckCircle2,
-            },
-            {
-              id: "draft" as const,
-              label: "Bản nháp nội bộ",
-              count: draftContracts,
-              sub: "Chưa phát hành gửi ký",
-              icon: FileEdit,
-            },
-          ].map((lane) => {
-            const Icon = lane.icon;
-            const active = filter === lane.id;
-            return (
-              <button
-                key={lane.id}
-                type="button"
-                onClick={() => setFilter(active ? "all" : lane.id)}
-                className={`text-left p-5 rounded-sm border transition-all cursor-pointer ${
-                  active
-                    ? "bg-[#EFF5E8] border-[#1B4332]"
-                    : "bg-white border-[#E6E4DC] hover:border-[#1B4332]/50"
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#2E3B33]">
-                    {lane.label}
-                  </span>
-                  <Icon className="w-4 h-4 text-[#1B4332]" aria-hidden="true" />
-                </div>
-                <p className="mt-2 text-3xl font-black text-[#1A2922] tabular-nums">
-                  {isLoading ? "—" : lane.count}
-                </p>
-                <p className="mt-1 text-xs text-[#2E3B33]">{lane.sub}</p>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Full-Width Contract Table */}
-        <section>
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 mb-4 border-b-2 border-[#1A2922]">
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-serif italic text-xl text-[#1B4332]">01.</span>
-              <h2 className="text-lg font-extrabold tracking-tight text-[#1A2922]">
-                Danh sách hợp đồng
-              </h2>
-              <span className="text-xs font-bold text-[#2E3B33]">
-                ({filteredContracts.length})
-              </span>
-              {filter !== "all" && (
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+        <div className="lg:col-span-2 flex flex-col gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {LANES.map((lane) => {
+              const active = filter === lane.id;
+              return (
                 <button
+                  key={lane.id}
                   type="button"
-                  onClick={() => setFilter("all")}
-                  className="ml-1 text-xs font-bold text-[#1B4332] underline underline-offset-4 cursor-pointer"
+                  onClick={() => setFilter(active ? "all" : lane.id)}
+                  aria-pressed={active}
+                  className={`text-left p-4 rounded border cursor-pointer ${
+                    active ? "bg-primary-subtle border-primary" : "bg-surface border-line hover:border-line-strong"
+                  }`}
                 >
-                  Hiện tất cả
+                  <span className="text-sm text-muted">{lane.label}</span>
+                  <p className="mt-1 text-2xl font-semibold text-fg tabular-nums">
+                    {isLoading ? "—" : contracts.filter((c) => matches(c, lane.id)).length}
+                  </p>
+                  <p className="text-xs text-subtle">{lane.sub}</p>
                 </button>
-              )}
-            </div>
-
-            <Link
-              href="/app/contracts"
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#1B4332] hover:underline underline-offset-4"
-            >
-              Mở trang quản lý
-              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </Link>
+              );
+            })}
           </div>
 
-          <div className="bg-white border border-[#E6E4DC] rounded-sm overflow-hidden">
+          <section className="bg-surface border border-line rounded">
+            <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-line">
+              <h2 className="text-[15px] font-semibold text-fg">
+                Hợp đồng gần đây
+                {filter !== "all" && (
+                  <button
+                    type="button"
+                    onClick={() => setFilter("all")}
+                    className="ml-3 text-xs font-normal text-primary hover:underline cursor-pointer"
+                  >
+                    Bỏ lọc
+                  </button>
+                )}
+              </h2>
+              <Link href="/app/contracts" className="text-sm text-primary hover:underline">
+                Xem tất cả
+              </Link>
+            </div>
             <Table
               bare
               loading={isLoading}
               refreshing={isRefreshing}
-              rows={filteredContracts.slice(0, 8)}
+              rows={filtered.slice(0, 8)}
               getRowKey={(c) => c.id}
               empty={
                 <div className="p-8">
@@ -378,91 +137,112 @@ export default function DashboardPage() {
                     icon={<FileText />}
                     compact
                     title="Chưa có hợp đồng nào"
-                    description="Soạn hợp đồng từ thư viện mẫu chuẩn hoặc tải PDF lên để gửi ký trực tuyến."
-                    actionLabel="Soạn hợp đồng đầu tiên"
+                    description="Soạn hợp đồng từ mẫu hoặc tải file PDF lên để gửi ký."
+                    actionLabel="Soạn hợp đồng"
                     onAction={() => router.push("/app/contracts/new")}
                   />
                 </div>
               }
               columns={[
                 {
-                  key: "code",
-                  header: "Mã",
-                  render: (c) => (
-                    <span className="font-mono text-xs text-[#1A2922] bg-[#F5F4EF] px-2 py-0.5 rounded-sm border border-[#E6E4DC] font-semibold">
-                      {c.code}
-                    </span>
-                  ),
-                },
-                {
                   key: "title",
                   header: "Tên hợp đồng",
                   primary: true,
                   render: (c) => (
-                    <div>
-                      <Link
-                        href={`/app/contracts/${c.id}`}
-                        className="font-bold text-[#1A2922] hover:text-[#1B4332] transition-colors underline-offset-4 hover:underline block truncate max-w-md"
-                      >
-                        {c.title}
-                      </Link>
-                      <LifecyclePip status={c.status} />
-                    </div>
+                    <Link href={`/app/contracts/${c.id}`} className="font-medium text-primary hover:underline block truncate max-w-md">
+                      {c.title}
+                    </Link>
                   ),
                 },
-                {
-                  key: "partner",
-                  header: "Bên B",
-                  render: (c) => (
-                    <span className="text-xs font-medium text-[#2E3B33]">{c.partner}</span>
-                  ),
-                },
-                {
-                  key: "status",
-                  header: "Trạng thái",
-                  render: (c) => <Badge contractStatus={c.status} size="sm" />,
-                },
+                { key: "partner", header: "Bên B", render: (c) => <span className="text-muted">{c.partner}</span> },
+                { key: "status", header: "Trạng thái", render: (c) => <Badge contractStatus={c.status} size="sm" /> },
                 {
                   key: "sent",
                   header: "Ngày gửi",
                   align: "right",
-                  render: (c) => (
-                    <span className="text-xs text-[#2E3B33]">
-                      {c.sentAt ? formatDateTime(c.sentAt) : "Nháp"}
-                    </span>
-                  ),
+                  render: (c) => <span className="text-muted">{c.sentAt ? formatDateTime(c.sentAt) : "—"}</span>,
                 },
               ]}
             />
-          </div>
-        </section>
+          </section>
+        </div>
 
-        {/* Bottom Compact 3-Step Strip */}
-        <section className="bg-white border border-[#E6E4DC] rounded-sm p-5">
-          <div className="flex items-center gap-2 pb-3 mb-4 border-b border-[#EFECE4]">
-            <ShieldCheck className="w-4 h-4 text-[#1B4332]" aria-hidden="true" />
-            <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#1A2922]">
-              Quy trình ký số PAdES chuẩn pháp lý
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-xs">
-            {[
-              { num: "01.", title: "Bên A ký duyệt", desc: "Ký xác thực OTP qua email doanh nghiệp." },
-              { num: "02.", title: "Bên B ký ngoài", desc: "Đối tác ký qua liên kết OTP không cần tài khoản." },
-              { num: "03.", title: "Đóng dấu PAdES", desc: "Gắn chứng thư PAdES và chuỗi băm SHA-256." },
-            ].map((step) => (
-              <div key={step.num} className="flex items-start gap-2.5">
-                <span className="font-serif italic text-base text-[#1B4332] shrink-0">
-                  {step.num}
-                </span>
-                <div>
-                  <p className="font-bold text-[#1A2922]">{step.title}</p>
-                  <p className="text-[#2E3B33] mt-0.5 leading-relaxed">{step.desc}</p>
-                </div>
+        <aside className="flex flex-col gap-5">
+          <section className="bg-surface border border-line rounded p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15px] font-semibold text-fg">Gói dịch vụ</h2>
+              {sub && <Badge subscriptionStatus={sub.status} size="sm" />}
+            </div>
+            {isLoading || !data ? (
+              <div className="mt-3 space-y-2">
+                <Skeleton className="h-5 w-24" />
+                <Skeleton className="h-2 w-full" />
               </div>
-            ))}
-          </div>
-        </section>
+            ) : (
+              <div className="mt-3">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-lg font-semibold text-fg tabular-nums">
+                    {quotaUsed} / {quotaLimit}
+                  </span>
+                  <span className="text-xs text-muted">hợp đồng đã gửi</span>
+                </div>
+                <Progress
+                  value={quotaUsed}
+                  max={quotaLimit}
+                  tone={quotaRatio >= 0.9 ? "danger" : quotaRatio >= 0.7 ? "warning" : "primary"}
+                  label="Hạn mức hợp đồng đã gửi"
+                  className="h-1.5 mt-2"
+                />
+                {sub && (
+                  <div className="mt-3 pt-3 border-t border-line flex items-center justify-between text-sm">
+                    <div>
+                      <p className="text-fg">
+                        {sub.planName} · {formatMoney(sub.price)}
+                      </p>
+                      <p className="text-xs text-muted">Hết hạn {formatDate(sub.expiresAt)}</p>
+                    </div>
+                    <Link href="/app/billing" className="text-primary hover:underline shrink-0">
+                      Nâng cấp
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+
+          <section className="bg-surface border border-line rounded p-4">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-[15px] font-semibold text-fg">Doanh nghiệp</h2>
+              <Link href="/app/settings?tab=company" className="text-sm text-primary hover:underline">
+                Sửa
+              </Link>
+            </div>
+            {isLoading || !activeTenant ? (
+              <div className="mt-3 space-y-2">
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-3 w-1/2" />
+              </div>
+            ) : (
+              <dl className="mt-3 space-y-2 text-sm">
+                <div>
+                  <dt className="text-xs text-muted">Mã số thuế</dt>
+                  <dd className="text-fg">{activeTenant.taxCode || "Chưa cập nhật"}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted">Người đại diện</dt>
+                  <dd className="text-fg">
+                    {activeTenant.representativeName || "Chưa cập nhật"}
+                    {activeTenant.representativeTitle && <span className="text-muted"> · {activeTenant.representativeTitle}</span>}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-muted">Email nhận thông báo</dt>
+                  <dd className="text-fg break-all">{activeTenant.contactEmail || user.email}</dd>
+                </div>
+              </dl>
+            )}
+          </section>
+        </aside>
       </div>
     </div>
   );

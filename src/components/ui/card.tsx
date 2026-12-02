@@ -24,7 +24,7 @@ export function CardHeader({
   return (
     <header
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-[#F5F4EF]/80 border-b border-[#E6E4DC]",
+        "flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 bg-surface-alt border-b border-line",
         className,
       )}
       {...props}
@@ -54,7 +54,7 @@ export function CardFooter({
   return (
     <footer
       className={cn(
-        "flex flex-wrap items-center justify-between gap-3 px-5 py-3 bg-slate-50/50 border-t border-slate-100 text-xs text-muted",
+        "flex flex-wrap items-center justify-between gap-3 px-5 py-3 bg-surface-alt border-t border-line text-xs text-muted",
         className,
       )}
       {...props}
@@ -81,8 +81,8 @@ export function Card({
     <section
       aria-busy={loading || undefined}
       className={cn(
-        "group relative bg-white border border-[#E6E4DC] rounded-md shadow-xs overflow-hidden transition-all duration-200",
-        interactive && "hover:-translate-y-0.5 hover:shadow-md hover:border-[#1B4332]/40",
+        "relative bg-surface border border-line rounded overflow-hidden",
+        interactive && "hover:border-line-strong",
         className,
       )}
       {...props}
@@ -91,12 +91,12 @@ export function Card({
         <CardHeader>
           <div className="flex items-center gap-2.5 min-w-0">
             {Icon && (
-              <span className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-[#EFF5E8] text-[#1B4332] border border-[#C9DEB0] shrink-0">
+              <span className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-primary-subtle text-primary border border-primary-border shrink-0">
                 <Icon className="w-4 h-4" aria-hidden="true" />
               </span>
             )}
             <div className="min-w-0">
-              <h2 className="text-[15px] font-bold text-[#1A2922] tracking-tight truncate">{title}</h2>
+              <h2 className="text-[15px] font-semibold text-fg truncate">{title}</h2>
               {description && <p className="text-xs text-muted mt-0.5">{description}</p>}
             </div>
           </div>
@@ -133,7 +133,7 @@ export interface StatCardProps {
   className?: string;
 }
 
-/** Thẻ KPI phong cách Enterprise FinTech sạch sẽ, sang trọng (không màu neon). */
+/** Thẻ số liệu: nhãn, giá trị, gợi ý. */
 export function StatCard({
   label,
   value,
@@ -144,10 +144,10 @@ export function StatCard({
   className = "",
 }: StatCardProps) {
   const iconTone = {
-    primary: "bg-[#EFF5E8] text-[#1B4332] border-[#C9DEB0]",
-    success: "bg-[#EFF5E8] text-[#1B4332] border-[#C9DEB0]",
-    warning: "bg-amber-50 text-amber-800 border-amber-200",
-    danger: "bg-rose-50 text-rose-700 border-rose-200",
+    primary: "bg-primary-subtle text-primary border-primary-border",
+    success: "bg-success-subtle text-success border-success-border",
+    warning: "bg-warning-subtle text-warning border-warning-border",
+    danger: "bg-danger-subtle text-danger border-danger-border",
   }[tone];
 
   if (loading) {
@@ -155,7 +155,7 @@ export function StatCard({
       <div
         aria-busy="true"
         className={cn(
-          "bg-white border border-[#E6E4DC] rounded-md p-5 shadow-xs flex flex-col gap-3",
+          "bg-surface border border-line rounded p-5 flex flex-col gap-3",
           className,
         )}
       >
@@ -169,25 +169,25 @@ export function StatCard({
   return (
     <div
       className={cn(
-        "group relative bg-white border border-[#E6E4DC] rounded-md p-5 shadow-xs",
-        "transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:border-[#1B4332]/40",
+        "relative bg-surface border border-line rounded p-5",
+
         "overflow-hidden cursor-default",
         className,
       )}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#5C665E] truncate">
+          <p className="text-xs font-medium text-muted truncate">
             {label}
           </p>
-          <div className="mt-2.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#1A2922] tabular-nums truncate">
+          <div className="mt-2 text-2xl font-semibold text-fg tabular-nums truncate">
             {value}
           </div>
         </div>
         {Icon && (
           <span
             className={cn(
-              "inline-flex items-center justify-center w-10 h-10 rounded-sm border shrink-0 transition-transform duration-200 group-hover:scale-105",
+              "inline-flex items-center justify-center w-10 h-10 rounded-sm border shrink-0",
               iconTone,
             )}
           >

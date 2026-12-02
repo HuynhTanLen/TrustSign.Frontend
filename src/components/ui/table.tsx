@@ -85,7 +85,7 @@ export function Table<T>({
         aria-live="polite"
         className={cn(
           "px-6 py-10 text-center text-sm text-muted bg-surface",
-          !bare && "rounded-lg border border-line shadow-card",
+          !bare && "border border-line bg-surface",
           className,
         )}
       >
@@ -134,7 +134,7 @@ export function Table<T>({
       <div
         className={cn(
           "hidden md:block overflow-x-auto bg-surface",
-          !bare && "rounded-lg border border-line shadow-card",
+          !bare && "border border-line bg-surface",
         )}
       >
         <table className="w-full border-collapse text-sm" aria-label={ariaLabel}>
@@ -145,7 +145,7 @@ export function Table<T>({
                   key={c.key}
                   scope="col"
                   className={cn(
-                    "h-11 px-4 bg-strip/85 border-b border-line text-table font-semibold uppercase tracking-wider text-muted whitespace-nowrap select-none",
+                    "h-9 px-4 bg-surface-alt border-b border-line text-xs font-semibold text-muted whitespace-nowrap select-none",
                     c.align === "right"
                       ? "text-right"
                       : c.align === "center"
@@ -189,7 +189,7 @@ export function Table<T>({
                       onKeyDown={interactive ? (e) => handleRowKeyDown(e, row) : undefined}
                       className={cn(
                         "border-b border-line last:border-b-0",
-                        selected ? "bg-selected/70" : "hover:bg-primary-subtle/60",
+                        selected ? "bg-selected" : "hover:bg-surface-alt",
                         interactive &&
                           "cursor-pointer focus-visible:outline-none focus-visible:bg-selected/60 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent",
                       )}
@@ -206,7 +206,7 @@ export function Table<T>({
                               c.className,
                             )}
                           >
-                            {content ?? <span className="text-muted/60">—</span>}
+                            {content ?? <span className="text-subtle">—</span>}
                           </td>
                         );
                       })}
@@ -227,7 +227,7 @@ export function Table<T>({
               <li
                 key={i}
                 aria-hidden="true"
-                className="p-4 rounded-lg border border-line bg-surface shadow-xs flex flex-col gap-2.5"
+                className="p-4 rounded border border-line bg-surface flex flex-col gap-2.5"
               >
                 <Skeleton className="h-4 w-2/3" />
                 <Skeleton className="h-3.5 w-1/2" />
@@ -246,7 +246,7 @@ export function Table<T>({
                   onClick={interactive ? (e) => handleRowClick(e, row) : undefined}
                   onKeyDown={interactive ? (e) => handleRowKeyDown(e, row) : undefined}
                   className={cn(
-                    "p-4 rounded-lg border border-line shadow-xs transition-colors",
+                    "p-4 rounded border border-line",
                     selected ? "bg-selected/70 border-primary/30" : "bg-surface",
                     interactive &&
                       "cursor-pointer active:bg-strip focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",

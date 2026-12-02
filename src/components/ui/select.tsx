@@ -40,7 +40,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className={cn("group w-full flex flex-col gap-1.5", containerClassName)}>
         {label && (
-          <label htmlFor={selectId} className="text-[13px] font-semibold text-fg">
+          <label htmlFor={selectId} className="text-[13px] font-medium text-fg">
             {label}
             {props.required && (
               <span aria-hidden="true" className="text-danger ml-0.5">
@@ -56,9 +56,9 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             aria-invalid={error ? true : undefined}
             aria-describedby={error || helperText ? messageId : undefined}
             className={cn(
-              "w-full h-control appearance-none rounded-lg border bg-surface pl-3.5 pr-9 text-sm font-medium text-fg shadow-xs cursor-pointer",
+              "w-full h-control appearance-none rounded border bg-surface pl-3 pr-9 text-sm text-fg cursor-pointer",
               "transition-all duration-200",
-              "focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted",
+              "focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted",
               error
                 ? "border-danger focus:border-danger focus:ring-danger/20"
                 : "border-line-strong hover:border-muted/60 focus:border-primary focus:ring-primary/15",
@@ -81,7 +81,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           </select>
           <ChevronDown
             aria-hidden="true"
-            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted transition-transform group-focus-within:rotate-180 group-focus-within:text-primary"
+            className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted"
           />
         </div>
         {error && (

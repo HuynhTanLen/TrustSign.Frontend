@@ -70,19 +70,19 @@ export default function VerifyPage() {
           icon: ShieldCheck,
           title: "Hợp đồng nguyên vẹn và hợp lệ",
           text: "Chữ ký số PAdES và chuỗi nhật ký mật mã chưa từng bị sửa đổi kể từ thời điểm ký kết.",
-          className: "bg-emerald-50 text-emerald-900 border-emerald-300 ring-4 ring-emerald-500/10",
+          className: "bg-success-subtle text-success border-success-border ring-4 ring-success/10",
         },
         Tampered: {
           icon: ShieldAlert,
           title: "Cảnh báo: Nội dung tài liệu đã bị sửa đổi trái phép",
           text: "Mã băm SHA-256 hoặc chữ ký số không khớp với bản gốc đã lưu trữ trong chuỗi chứng nhận.",
-          className: "bg-red-50 text-red-900 border-red-300 ring-4 ring-red-500/10",
+          className: "bg-danger-subtle text-danger-hover border-danger-border ring-4 ring-danger/10",
         },
         NotFound: {
           icon: XCircle,
           title: "Không tìm thấy hợp đồng",
           text: "Mã hợp đồng không tồn tại trên hệ thống hoặc file tải lên không phải văn bản ký kết của Chữ Tín.",
-          className: "bg-amber-50 text-amber-900 border-amber-300 ring-4 ring-amber-500/10",
+          className: "bg-warning-subtle text-warning border-warning-border ring-4 ring-warning/10",
         },
       }[result.outcome]
     : null;
@@ -93,7 +93,7 @@ export default function VerifyPage() {
           icon: ShieldAlert,
           title: "Chữ ký hợp lệ, nhưng file đã được lưu lại sau khi ký",
           text: "Nội dung các trang không đổi. File có phần ghi thêm sau chữ ký cuối, thường do phần mềm đọc PDF lưu lại. Nên dùng bản nhận qua email.",
-          className: "bg-amber-50 text-amber-900 border-amber-300 ring-4 ring-amber-500/10",
+          className: "bg-warning-subtle text-warning border-warning-border ring-4 ring-warning/10",
         }
       : base && result?.outcome === "Valid" && result.matchedBy === "FileHash"
         ? {
@@ -113,7 +113,7 @@ export default function VerifyPage() {
             <Lock className="w-3.5 h-3.5" />
             <span>Cổng tra cứu tính toàn vẹn chữ ký số</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-fg">
+          <h1 className="text-2xl font-bold text-fg">
             Xác minh hợp đồng điện tử
           </h1>
           <p className="text-sm text-muted max-w-2xl leading-relaxed">
@@ -153,7 +153,7 @@ export default function VerifyPage() {
                 <Button
                   type="submit"
                   variant="accent"
-                  glow
+
                   isLoading={isChecking}
                   disabled={!code.trim()}
                   className="sm:mb-6"
@@ -169,9 +169,9 @@ export default function VerifyPage() {
                     e.preventDefault();
                     setFile(e.dataTransfer.files[0] ?? null);
                   }}
-                  className="flex flex-col items-center justify-center gap-2 p-8 sm:p-10 rounded-2xl border-2 border-dashed border-[#C9DEB0] bg-[#F5F4EF]/60 hover:bg-[#EFF5E8] transition-colors text-center cursor-pointer group"
+                  className="flex flex-col items-center justify-center gap-2 p-8 sm:p-10 rounded-2xl border-2 border-dashed border-primary-border bg-page/60 hover:bg-primary-subtle transition-colors text-center cursor-pointer group"
                 >
-                  <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center text-[#1B4332] border border-[#C9DEB0] shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:-translate-y-1">
+                  <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center text-primary border border-primary-border shadow-sm transition-transform duration-300 group-hover:scale-110">
                     <Upload className="w-7 h-7" aria-hidden="true" />
                   </div>
                   <div>
@@ -192,7 +192,7 @@ export default function VerifyPage() {
                 <div className="flex justify-end">
                   <Button
                     variant="accent"
-                    glow
+
                     isLoading={isChecking}
                     disabled={!file}
                     onClick={() => file && check(() => verifyApi.byFile(file))}
@@ -222,7 +222,7 @@ export default function VerifyPage() {
         )}
 
         {result && outcome && (
-          <div className="flex flex-col gap-5 motion-safe:animate-fade-up">
+          <div className="flex flex-col gap-5">
             {/* BANNER KẾT QUẢ TỔNG QUAN */}
             <div
               role="status"
@@ -259,7 +259,7 @@ export default function VerifyPage() {
                   {result.signatures.map((s) => (
                     <li
                       key={s.serial}
-                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface hover:bg-slate-50/50 transition-colors"
+                      className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface hover:bg-surface-alt/50 transition-colors"
                     >
                       <div>
                         <p className="text-sm font-bold text-fg">
@@ -276,8 +276,8 @@ export default function VerifyPage() {
                           className={cn(
                             "inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-xs font-semibold ring-1 ring-inset",
                             s.intact
-                              ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
-                              : "bg-red-50 text-red-700 ring-red-600/20",
+                              ? "bg-success-subtle text-success ring-success/20"
+                              : "bg-danger-subtle text-danger-hover ring-danger/20",
                           )}
                         >
                           {s.intact ? <CheckCircle2 className="w-3.5 h-3.5" /> : <XCircle className="w-3.5 h-3.5" />}
@@ -287,8 +287,8 @@ export default function VerifyPage() {
                           className={cn(
                             "inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full text-xs font-semibold ring-1 ring-inset",
                             s.certificateStatus === "Valid"
-                              ? "bg-emerald-50 text-emerald-700 ring-emerald-600/20"
-                              : "bg-amber-50 text-amber-700 ring-amber-600/20",
+                              ? "bg-success-subtle text-success ring-success/20"
+                              : "bg-warning-subtle text-warning ring-warning/20",
                           )}
                         >
                           {s.certificateStatus === "Valid" ? "Chứng thư còn hiệu lực" : "Chứng thư đã thu hồi"}
@@ -314,22 +314,22 @@ export default function VerifyPage() {
                       <li
                         key={ev.index}
                         className={cn(
-                          "relative pl-8 motion-safe:animate-fade-up",
-                          !ev.ok && "rounded-lg bg-red-50/70 p-3 -ml-3 border border-red-200",
+                          "relative pl-8",
+                          !ev.ok && "rounded-lg bg-danger-subtle/70 p-3 -ml-3 border border-danger-border",
                         )}
                         style={{ animationDelay: `${i * 60}ms` }}
                       >
                         <span
                           className={cn(
                             "absolute left-1.5 top-1.5 w-3 h-3 rounded-full border-2 bg-surface",
-                            ev.ok ? "border-emerald-600 bg-emerald-600" : "border-danger bg-danger",
+                            ev.ok ? "border-success bg-success" : "border-danger bg-danger",
                           )}
                           aria-hidden="true"
                         />
                         <div className="flex items-center gap-2 text-xs text-muted mb-0.5">
                           <span className="font-semibold text-fg">Bước #{ev.index + 1}</span>
                           <span>·</span>
-                          <span className={ev.ok ? "text-emerald-700 font-medium" : "text-danger font-medium"}>
+                          <span className={ev.ok ? "text-success font-medium" : "text-danger font-medium"}>
                             {ev.ok ? "Chuỗi hợp lệ" : "Sai lệch chuỗi băm"}
                           </span>
                         </div>
@@ -340,7 +340,7 @@ export default function VerifyPage() {
                             onClick={() => handleCopy(ev.hash, "mã băm SHA-256")}
                             className="mt-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-strip hover:bg-selected/50 border border-line text-[11px] font-mono text-muted hover:text-primary transition-colors cursor-pointer group"
                           >
-                            <span className="font-semibold text-slate-500">SHA-256</span>
+                            <span className="font-semibold text-subtle">SHA-256</span>
                             <span className="truncate max-w-[180px]">{ev.hash.slice(0, 16)}…</span>
                             {isCopied ? (
                               <Check className="w-3 h-3 text-success shrink-0" />

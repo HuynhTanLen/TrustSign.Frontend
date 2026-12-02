@@ -425,13 +425,13 @@ export function SkeletonBuilder({
       </Card>
 
       <Card title="Xem trước" className="lg:col-span-4 lg:sticky lg:top-20">
-        <div className="max-h-[680px] overflow-y-auto rounded-md border-2 border-line-strong bg-white p-5 text-slate-900 flex flex-col gap-1">
+        <div className="max-h-[680px] overflow-y-auto rounded-md border-2 border-line-strong bg-white p-5 text-fg flex flex-col gap-1">
           <p className="text-center font-bold text-[12px]">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
           <p className="text-center font-semibold text-[11.5px] underline underline-offset-4">Độc lập - Tự do - Hạnh phúc</p>
           {cover ? (
             <>
               <ContractCover lines={cover} renderLine={renderLine} />
-              <hr className="border-dashed border-neutral-300 mb-2" />
+              <hr className="border-dashed border-line-strong mb-2" />
             </>
           ) : (
             <p className="my-3 text-center text-[14px] font-bold uppercase">{name || "Hợp đồng"}</p>
@@ -443,7 +443,7 @@ export function SkeletonBuilder({
               <div key={i} className="h-1.5" />
             ),
           )}
-          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-neutral-200 pt-4 text-center text-[10px] font-bold">
+          <div className="mt-6 grid grid-cols-2 gap-4 border-t border-line pt-4 text-center text-[10px] font-bold">
             <p>ĐẠI DIỆN BÊN A</p>
             <p>ĐẠI DIỆN BÊN B</p>
           </div>
