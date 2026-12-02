@@ -78,14 +78,14 @@ export default function AdminTenantsPage() {
               type="button"
               onClick={() => setTab("Pending")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                tab === "Pending" ? "bg-warning text-white" : "bg-surface text-muted hover:text-fg hover:bg-page"
+                tab === "Pending" ? "bg-amber-600 text-white" : "bg-surface text-muted hover:text-fg hover:bg-page"
               }`}
             >
               <Clock className="w-3.5 h-3.5" />
               <span>Chờ duyệt pháp nhân</span>
               <span
                 className={`rounded-full px-1.5 py-0.2 text-[10px] ${
-                  tab === "Pending" ? "bg-white/20" : counts.pending > 0 ? "bg-warning-subtle text-warning font-bold" : "bg-line"
+                  tab === "Pending" ? "bg-white/20" : counts.pending > 0 ? "bg-amber-100 text-amber-800 font-bold" : "bg-line"
                 }`}
               >
                 {counts.pending}
@@ -95,7 +95,7 @@ export default function AdminTenantsPage() {
               type="button"
               onClick={() => setTab("Verified")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                tab === "Verified" ? "bg-success text-white" : "bg-surface text-muted hover:text-fg hover:bg-page"
+                tab === "Verified" ? "bg-emerald-600 text-white" : "bg-surface text-muted hover:text-fg hover:bg-page"
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -120,7 +120,7 @@ export default function AdminTenantsPage() {
               type="button"
               onClick={() => setTab("Rejected")}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
-                tab === "Rejected" ? "bg-danger text-white" : "bg-surface text-muted hover:text-fg hover:bg-page"
+                tab === "Rejected" ? "bg-rose-600 text-white" : "bg-surface text-muted hover:text-fg hover:bg-page"
               }`}
             >
               <span>Bị từ chối</span>
@@ -196,7 +196,7 @@ export default function AdminTenantsPage() {
                       title="Mở khóa doanh nghiệp"
                       aria-label={`Mở khóa ${t.name}`}
                       onClick={() => setUnlocking(t)}
-                      className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-primary-subtle text-primary-hover border border-primary-border hover:bg-primary-border transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-[#E2EED6] text-[#143326] border border-[#9EC084] hover:bg-[#D0E3BD] transition-colors cursor-pointer"
                     >
                       <LockOpen className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -206,7 +206,7 @@ export default function AdminTenantsPage() {
                       title="Khóa doanh nghiệp"
                       aria-label={`Khóa ${t.name}`}
                       onClick={() => setLocking(t)}
-                      className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-danger-subtle text-danger-hover border border-danger-border hover:bg-danger-subtle transition-colors cursor-pointer"
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-sm bg-[#FDF2F2] text-[#7A1F1F] border border-[#DDA8A8] hover:bg-[#F9E1E1] transition-colors cursor-pointer"
                     >
                       <Lock className="w-4 h-4" aria-hidden="true" />
                     </button>

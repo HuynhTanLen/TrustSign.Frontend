@@ -61,7 +61,7 @@ export function ErrorState({
       role="alert"
       aria-live="assertive"
       className={cn(
-        "flex flex-col sm:flex-row sm:items-center gap-4 p-5 rounded border border-danger-border bg-surface",
+        "flex flex-col sm:flex-row sm:items-center gap-4 p-5 rounded-lg border border-danger/25 bg-surface shadow-card motion-safe:animate-fade-in",
         className,
       )}
     >
@@ -69,7 +69,7 @@ export function ErrorState({
         <CircleAlert className="w-5 h-5" aria-hidden="true" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-fg">{title}</p>
+        <p className="text-sm font-bold text-fg">{title}</p>
         <p className="mt-0.5 text-sm text-muted break-words">{message}</p>
       </div>
       {onRetry && (

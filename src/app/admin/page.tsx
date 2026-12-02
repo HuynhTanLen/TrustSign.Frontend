@@ -85,7 +85,7 @@ export default function AdminDashboardPage() {
         title={
           <>
             Quản trị nền tảng{" "}
-            <span className="text-primary">TrustSign.</span>
+            <span className="font-serif italic font-normal text-[#1B4332]">TrustSign.</span>
           </>
         }
         description="Tổng quan vận hành doanh nghiệp, người dùng, xác minh danh tính eKYC và các gói thuê bao."
@@ -157,7 +157,7 @@ export default function AdminDashboardPage() {
                 actions={
                   <Link
                     href="/admin/tenants"
-                    className="text-xs font-bold text-primary hover:underline underline-offset-4 inline-flex items-center gap-1"
+                    className="text-xs font-bold text-[#1B4332] hover:underline underline-offset-4 inline-flex items-center gap-1"
                   >
                     Xem doanh nghiệp <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>
@@ -172,11 +172,11 @@ export default function AdminDashboardPage() {
                       height={180}
                       emptyText="Chưa có dữ liệu doanh nghiệp."
                     />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-line">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#E6E4DC]">
                       <div>
-                        <div className="flex justify-between text-xs font-semibold text-fg mb-1.5">
+                        <div className="flex justify-between text-xs font-semibold text-[#1A2922] mb-1.5">
                           <span>Tỷ lệ doanh nghiệp xác thực pháp nhân</span>
-                          <span className="font-mono font-bold text-primary">
+                          <span className="font-mono font-bold text-[#1B4332]">
                             {tenants.length > 0
                               ? `${Math.round((verifiedTenantsCount / tenants.length) * 100)}%`
                               : "0%"}
@@ -190,9 +190,9 @@ export default function AdminDashboardPage() {
                         />
                       </div>
                       <div>
-                        <div className="flex justify-between text-xs font-semibold text-fg mb-1.5">
+                        <div className="flex justify-between text-xs font-semibold text-[#1A2922] mb-1.5">
                           <span>Tỷ lệ người dùng đã xác minh eKYC</span>
-                          <span className="font-mono font-bold text-primary">
+                          <span className="font-mono font-bold text-[#1B4332]">
                             {users.length > 0
                               ? `${Math.round((verifiedUsersCount / users.length) * 100)}%`
                               : "0%"}
@@ -216,7 +216,7 @@ export default function AdminDashboardPage() {
                 actions={
                   <Link
                     href="/admin/tenants"
-                    className="text-xs font-bold text-primary hover:underline underline-offset-4 flex items-center gap-1"
+                    className="text-xs font-bold text-[#1B4332] hover:underline underline-offset-4 flex items-center gap-1"
                   >
                     Tất cả doanh nghiệp <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>
@@ -228,7 +228,7 @@ export default function AdminDashboardPage() {
                   loading={isLoading}
                   rows={tenants.slice(0, 6)}
                   getRowKey={(t) => t.id}
-                  empty={<p className="p-6 text-sm text-muted text-center">Chưa có doanh nghiệp nào.</p>}
+                  empty={<p className="p-6 text-sm text-[#2E3B33] text-center">Chưa có doanh nghiệp nào.</p>}
                   columns={[
                     {
                       key: "name",
@@ -237,7 +237,7 @@ export default function AdminDashboardPage() {
                       render: (t) => (
                         <Link
                           href={`/admin/tenants/${t.id}`}
-                          className="font-bold text-fg hover:text-primary hover:underline underline-offset-4"
+                          className="font-bold text-[#1A2922] hover:text-[#1B4332] hover:underline underline-offset-4"
                         >
                           {t.name}
                         </Link>
@@ -247,7 +247,7 @@ export default function AdminDashboardPage() {
                       key: "taxCode",
                       header: "MST",
                       render: (t) => (
-                        <span className="font-mono text-xs text-muted">
+                        <span className="font-mono text-xs text-[#2E3B33]">
                           {t.taxCode || "—"}
                         </span>
                       ),
@@ -256,10 +256,10 @@ export default function AdminDashboardPage() {
                       key: "plan",
                       header: "Gói thuê bao",
                       render: (t) => (
-                        <span className="text-xs font-semibold text-fg">
+                        <span className="text-xs font-semibold text-[#1A2922]">
                           {t.planName || "Chưa có gói"}
                           {t.subscriptionStatus === "Expired" && (
-                            <span className="ml-1.5 text-danger-hover font-semibold">(Hết hạn)</span>
+                            <span className="ml-1.5 text-rose-700 font-semibold">(Hết hạn)</span>
                           )}
                         </span>
                       ),
@@ -282,7 +282,7 @@ export default function AdminDashboardPage() {
                 title="Tác vụ kiểm duyệt & quản trị"
                 icon={ShieldAlert}
               >
-                <div className="divide-y divide-surface-alt text-xs">
+                <div className="divide-y divide-[#EFECE4] text-xs">
                   {[
                     {
                       label: "Duyệt pháp nhân doanh nghiệp",
@@ -312,21 +312,21 @@ export default function AdminDashboardPage() {
                     <Link
                       key={item.href + item.label}
                       href={item.href}
-                      className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 group hover:text-primary transition-colors"
+                      className="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 group hover:text-[#1B4332] transition-colors"
                     >
                       <div>
-                        <p className="font-bold text-fg group-hover:text-primary">
+                        <p className="font-bold text-[#1A2922] group-hover:text-[#1B4332]">
                           {item.label}
                         </p>
                         <p
                           className={`mt-0.5 ${
-                            item.highlight ? "text-warning font-semibold" : "text-muted"
+                            item.highlight ? "text-amber-700 font-semibold" : "text-[#2E3B33]"
                           }`}
                         >
                           {item.detail}
                         </p>
                       </div>
-                      <ArrowUpRight className="w-4 h-4 text-muted group-hover:text-primary shrink-0" />
+                      <ArrowUpRight className="w-4 h-4 text-[#2E3B33] group-hover:text-[#1B4332] shrink-0" />
                     </Link>
                   ))}
                 </div>
@@ -338,7 +338,7 @@ export default function AdminDashboardPage() {
                 actions={
                   <Link
                     href="/admin/plans"
-                    className="text-xs font-bold text-primary hover:underline underline-offset-4 flex items-center gap-1"
+                    className="text-xs font-bold text-[#1B4332] hover:underline underline-offset-4 flex items-center gap-1"
                   >
                     Chỉnh sửa <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>
@@ -350,14 +350,14 @@ export default function AdminDashboardPage() {
                   loading={isLoading}
                   rows={plans}
                   getRowKey={(p) => p.id}
-                  empty={<p className="p-6 text-sm text-muted text-center">Chưa có gói dịch vụ nào.</p>}
+                  empty={<p className="p-6 text-sm text-[#2E3B33] text-center">Chưa có gói dịch vụ nào.</p>}
                   columns={[
                     {
                       key: "name",
                       header: "Gói",
                       primary: true,
                       render: (p) => (
-                        <span className="font-bold text-fg">
+                        <span className="font-bold text-[#1A2922]">
                           {p.name}
                           {p.isTrial ? " (Thử)" : ""}
                         </span>
@@ -376,8 +376,8 @@ export default function AdminDashboardPage() {
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-semibold ${
                             p.isActive
-                              ? "bg-primary-subtle text-primary"
-                              : "bg-page text-muted"
+                              ? "bg-[#EFF5E8] text-[#1B4332]"
+                              : "bg-[#F5F4EF] text-[#2E3B33]"
                           }`}
                         >
                           {p.isActive ? "Mở" : "Ẩn"}

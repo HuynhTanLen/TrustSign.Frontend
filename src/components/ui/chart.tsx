@@ -51,11 +51,11 @@ export function BarChart({
               key={d.label}
               className="group flex-1 h-full flex flex-col items-center justify-end gap-1.5 min-w-0"
             >
-              <span className="text-xs font-bold text-fg tabular-nums truncate max-w-full">
+              <span className="text-xs font-bold text-fg tabular-nums truncate max-w-full transition-transform group-hover:-translate-y-0.5 group-hover:text-primary">
                 {d.display ?? safeVal}
               </span>
               <div
-                className="w-full max-w-11 rounded-t-sm bg-primary origin-bottom group-hover:brightness-110 shadow-xs"
+                className="w-full max-w-11 rounded-t-sm bg-[#1B4332] origin-bottom motion-safe:animate-[grow-y_600ms_var(--ease-out-soft)_both] transition-transform duration-200 group-hover:scale-x-105 group-hover:brightness-110 shadow-xs"
                 style={{
                   height: `${Math.max(6, (safeVal / max) * 85)}%`,
                   animationDelay: `${i * 45}ms`,
@@ -80,7 +80,7 @@ export function BarChart({
   );
 }
 
-/** Thanh tiến độ hạn mức. */
+/** Thanh tiến độ hạn mức hiện đại với gradient và tia sáng phản xạ. */
 export function Progress({
   value,
   max = 100,
@@ -99,11 +99,11 @@ export function Progress({
   const pct = Math.min(100, Math.max(0, Math.round((safeVal / safeMax) * 100)));
 
   const fill = {
-    primary: "bg-primary",
-    success: "bg-success",
-    warning: "bg-warning",
-    danger: "bg-danger",
-    muted: "bg-line-strong",
+    primary: "bg-[#1B4332]",
+    success: "bg-emerald-700",
+    warning: "bg-amber-600",
+    danger: "bg-rose-600",
+    muted: "bg-slate-400",
   }[tone];
 
   return (
@@ -114,14 +114,19 @@ export function Progress({
       aria-valuemax={safeMax}
       aria-label={label}
       className={cn(
-        "relative h-2 rounded-sm bg-line overflow-hidden",
+        "relative h-2 rounded-sm bg-[#E6E4DC] overflow-hidden",
         className,
       )}
     >
       <div
-        className={cn("h-full rounded-sm origin-left relative overflow-hidden", fill)}
+        className={cn("h-full rounded-sm origin-left motion-safe:animate-grow-x relative overflow-hidden", fill)}
         style={{ width: `${pct}%` }}
       >
+        {/* Shimmer sweep effect inside progress bar */}
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer"
+        />
       </div>
     </div>
   );

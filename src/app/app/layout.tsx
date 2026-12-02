@@ -10,14 +10,16 @@ import { TENANT_ROLE_LABELS, WorkspaceContext } from "@/lib/workspace-context";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AppShell, UserMenu, menuItemClass, type ShellNavItem } from "@/components/app-shell";
 import {
+  Building2,
   CreditCard,
   FilePenLine,
   FileText,
   LayoutDashboard,
   LogOut,
-  PenLine,
   Settings,
   Shield,
+  Tag,
+  Users,
 } from "lucide-react";
 
 function AppLayoutShell({
@@ -82,37 +84,38 @@ function AppLayoutShell({
   const activeTenantInfo =
     user?.tenants?.find((t) => t.id === selectedTenantId) ?? user?.tenants?.[0];
 
-  // Menu cố định ngay từ lúc tải để không nhảy vị trí; Thành viên nằm trong Cài đặt.
+  // Mời, đổi vai trò và xóa thành viên chỉ dành cho chủ doanh nghiệp nên chỉ chủ thấy mục Thành viên.
   const nav: ShellNavItem[] = [
     { href: "/app", label: "Tổng quan", icon: LayoutDashboard, exact: true },
     { href: "/app/contracts", label: "Hợp đồng", icon: FileText },
     { href: "/app/templates", label: "Mẫu hợp đồng", icon: FilePenLine },
-    { href: "/app/signatures", label: "Chữ ký đã lưu", icon: PenLine },
-  ];
-  const secondaryNav: ShellNavItem[] = [
+    ...(currentRole === "TenantOwner"
+      ? [{ href: "/app/members", label: "Thành viên", icon: Users }]
+      : []),
     { href: "/app/billing", label: "Gói và thanh toán", icon: CreditCard },
-    { href: "/app/settings", label: "Cài đặt", icon: Settings },
   ];
 
-  // Giữ chỗ cùng chiều cao với khối doanh nghiệp để thanh bên không nhảy khi tải xong.
-  const tenantBox = (name: React.ReactNode, role: React.ReactNode) => (
-    <div className="px-2.5 py-2 rounded border border-line">
-      <div className="text-sm font-medium text-fg truncate leading-5">{name}</div>
-      <div className="text-xs text-muted truncate leading-4">{role}</div>
-    </div>
-  );
+  const secondaryNav: ShellNavItem[] = [
+    { href: "/pricing", label: "Bảng giá dịch vụ", icon: Tag },
+    ...(user?.role === "Admin"
+      ? [{ href: "/admin", label: "Quản trị nền tảng", icon: Shield }]
+      : []),
+  ];
 
   if (isInitializing || !user) {
     return (
-      <AppShell
-        homeHref="/app"
-        nav={nav}
-        secondaryNav={secondaryNav}
-        sidebarTop={tenantBox(<Skeleton className="h-4 w-32 my-0.5" />, <Skeleton className="h-3 w-20" />)}
-      >
-        <div className="flex flex-col gap-4">
-          <Skeleton className="h-7 w-56" />
-          <Skeleton className="h-64" />
+      <AppShell homeHref="/app" nav={nav} secondaryNav={secondaryNav}>
+        <div className="flex flex-col gap-6">
+          <Skeleton className="h-8 w-64 rounded-lg" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+          </div>
+          <Skeleton className="h-64 rounded-xl" />
+        </div>
+        <div className="hidden" aria-hidden="true">
+          {children}
         </div>
       </AppShell>
     );
@@ -132,8 +135,30 @@ function AppLayoutShell({
         homeHref="/app"
         nav={nav}
         secondaryNav={secondaryNav}
-        sidebarTop={tenantBox(activeTenantInfo?.name ?? "Doanh nghiệp", TENANT_ROLE_LABELS[currentRole] ?? currentRole)}
-        account={
+        sidebarTop={
+          <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-sm bg-[#F5F4EF] border border-[#E6E4DC]">
+            <span className="p-1 rounded-sm bg-[#EFF5E8] text-[#1B4332] border border-[#C9DEB0]">
+              <Building2 className="w-3.5 h-3.5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-slate-900 truncate leading-tight">
+                {activeTenantInfo?.name ?? "Doanh nghiệp"}
+              </p>
+              <p className="text-[10px] text-slate-500 font-semibold truncate leading-tight">
+                {TENANT_ROLE_LABELS[currentRole] ?? "Chủ doanh nghiệp"}
+              </p>
+            </div>
+          </div>
+        }
+        topbarLeft={
+          <div className="flex items-center gap-2">
+            <span>Vai trò của bạn:</span>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-white/15 text-white font-semibold text-xs border border-white/20">
+              {TENANT_ROLE_LABELS[currentRole] ?? currentRole}
+            </span>
+          </div>
+        }
+        topbarRight={
           <UserMenu name={user.fullName} email={user.email} avatarUrl={user.avatarUrl}>
             {(close) => (
               <>
@@ -155,7 +180,7 @@ function AppLayoutShell({
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className={`${menuItemClass} text-danger hover:bg-danger-subtle`}
+                  className={`${menuItemClass} text-danger hover:bg-badge-declined-bg`}
                 >
                   <LogOut className="w-4 h-4" aria-hidden="true" />
                   Đăng xuất

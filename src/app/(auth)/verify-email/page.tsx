@@ -35,14 +35,14 @@ function getLoginHrefClient(): string {
 function VerifiedCelebrationIllustration() {
   return (
     <svg viewBox="0 0 96 96" className="w-20 h-20 mx-auto" fill="none" aria-hidden="true">
-      <circle cx="48" cy="48" r="36" fill="var(--color-warning-subtle)" opacity="0.5" />
-      <path d="M35 28L41 50C42 54 38 58 34 59C30 60 26 57 25 53L21 31L35 28Z" fill="var(--color-warning-border)" stroke="var(--color-fg)" strokeWidth="2.8" strokeLinejoin="round" />
-      <path d="M34 59L37 74M31 75L43 73" stroke="var(--color-fg)" strokeWidth="2.8" strokeLinecap="round" />
-      <path d="M61 28L55 50C54 54 58 58 62 59C66 60 70 57 71 53L75 31L61 28Z" fill="var(--color-warning-border)" stroke="var(--color-fg)" strokeWidth="2.8" strokeLinejoin="round" />
-      <path d="M62 59L59 74M53 73L65 75" stroke="var(--color-fg)" strokeWidth="2.8" strokeLinecap="round" />
-      <line x1="48" y1="14" x2="48" y2="21" stroke="var(--color-fg)" strokeWidth="2.5" strokeLinecap="round" />
-      <line x1="39" y1="17" x2="42" y2="23" stroke="var(--color-fg)" strokeWidth="2.5" strokeLinecap="round" />
-      <line x1="57" y1="17" x2="54" y2="23" stroke="var(--color-fg)" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="48" cy="48" r="36" fill="#FEF3C7" opacity="0.5" />
+      <path d="M35 28L41 50C42 54 38 58 34 59C30 60 26 57 25 53L21 31L35 28Z" fill="#FCD34D" stroke="#1E293B" strokeWidth="2.8" strokeLinejoin="round" />
+      <path d="M34 59L37 74M31 75L43 73" stroke="#1E293B" strokeWidth="2.8" strokeLinecap="round" />
+      <path d="M61 28L55 50C54 54 58 58 62 59C66 60 70 57 71 53L75 31L61 28Z" fill="#FCD34D" stroke="#1E293B" strokeWidth="2.8" strokeLinejoin="round" />
+      <path d="M62 59L59 74M53 73L65 75" stroke="#1E293B" strokeWidth="2.8" strokeLinecap="round" />
+      <line x1="48" y1="14" x2="48" y2="21" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" />
+      <line x1="39" y1="17" x2="42" y2="23" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" />
+      <line x1="57" y1="17" x2="54" y2="23" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -51,11 +51,11 @@ function VerifiedCelebrationIllustration() {
 function ResendMailIllustration() {
   return (
     <svg viewBox="0 0 96 96" className="w-20 h-20 mx-auto" fill="none" aria-hidden="true">
-      <rect x="24" y="14" width="38" height="68" rx="7" fill="var(--color-page)" stroke="var(--color-fg)" strokeWidth="3" />
-      <line x1="37" y1="21" x2="49" y2="21" stroke="var(--color-fg)" strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="43" cy="74" r="2.2" fill="var(--color-fg)" />
-      <rect x="44" y="34" width="36" height="24" rx="4" fill="var(--color-primary)" stroke="var(--color-fg)" strokeWidth="2.8" />
-      <path d="M46 37L62 49L78 37" stroke="var(--color-primary-subtle)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="24" y="14" width="38" height="68" rx="7" fill="#F5F4EF" stroke="#1A2922" strokeWidth="3" />
+      <line x1="37" y1="21" x2="49" y2="21" stroke="#1A2922" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="43" cy="74" r="2.2" fill="#1A2922" />
+      <rect x="44" y="34" width="36" height="24" rx="4" fill="#1B4332" stroke="#1A2922" strokeWidth="2.8" />
+      <path d="M46 37L62 49L78 37" stroke="#DCEBC7" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -138,16 +138,16 @@ function VerifyEmailContent() {
   if (status === "loading") {
     return (
       <div className="text-center py-6">
-        <p className="text-xs font-semibold tracking-[0.14em] uppercase text-muted mb-6">
+        <p className="text-xs font-semibold tracking-[0.14em] uppercase text-[#2E3B33] mb-6">
           Xác thực tài khoản
         </p>
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-lg bg-primary-subtle text-primary">
+        <div className="inline-flex items-center justify-center w-14 h-14 rounded-lg bg-[#EFF5E8] text-[#1B4332]">
           <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />
         </div>
-        <h1 className="mt-6 text-2xl font-semibold text-fg">
+        <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-slate-900">
           Đang xác minh email…
         </h1>
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-2 text-sm text-[#2E3B33]">
           Hệ thống đang kiểm tra tính hợp lệ của liên kết xác thực.
         </p>
       </div>
@@ -157,24 +157,24 @@ function VerifyEmailContent() {
   if (status === "success") {
     return (
       <div className="text-center py-2">
-        <p className="text-xs font-semibold tracking-[0.14em] uppercase text-muted mb-6">
+        <p className="text-xs font-semibold tracking-[0.14em] uppercase text-[#2E3B33] mb-6">
           Xác thực tài khoản
         </p>
 
         <VerifiedCelebrationIllustration />
 
-        <h1 className="mt-6 text-2xl font-semibold text-fg">
+        <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-slate-900">
           Xác minh email hoàn tất
         </h1>
 
-        <p className="mt-2.5 text-sm text-muted leading-relaxed max-w-xs mx-auto">
+        <p className="mt-2.5 text-sm text-[#2E3B33] leading-relaxed max-w-xs mx-auto">
           Tài khoản của bạn đã được kích hoạt thành công. Bạn có thể đăng nhập ngay để bắt đầu sử dụng TrustSign.
         </p>
 
         <div className="mt-8 flex justify-center">
           <Link
             href={loginHref}
-            className="w-full max-w-[240px] h-11 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-semibold inline-flex items-center justify-center shadow-sm transition-colors"
+            className="w-full max-w-[240px] h-11 rounded-lg bg-[#1B4332] hover:bg-[#143326] text-white text-sm font-semibold inline-flex items-center justify-center shadow-sm transition-colors"
           >
             Đăng nhập ngay
           </Link>
@@ -185,17 +185,17 @@ function VerifyEmailContent() {
 
   return (
     <div className="text-center py-2">
-      <p className="text-xs font-semibold tracking-[0.14em] uppercase text-muted mb-6">
+      <p className="text-xs font-semibold tracking-[0.14em] uppercase text-[#2E3B33] mb-6">
         Xác thực tài khoản
       </p>
 
       <ResendMailIllustration />
 
-      <h1 className="mt-6 text-2xl font-semibold text-fg">
+      <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-slate-900">
         {status === "no-token" ? "Thiếu mã xác minh" : "Liên kết đã hết hạn"}
       </h1>
 
-      <p className="mt-2 text-sm text-muted leading-relaxed max-w-xs mx-auto">
+      <p className="mt-2 text-sm text-[#2E3B33] leading-relaxed max-w-xs mx-auto">
         {verifiedState?.errorDetail ??
           "Liên kết không còn hiệu lực hoặc đã được sử dụng. Nhập email đã đăng ký để nhận liên kết mới."}
       </p>
@@ -207,13 +207,13 @@ function VerifyEmailContent() {
           placeholder="Nhập email đã đăng ký"
           value={resendEmail}
           onChange={(e) => setResendEmail(e.target.value)}
-          className="w-full max-w-[300px] h-11 border-b-2 border-line focus:border-primary bg-transparent px-2 text-center text-sm text-fg placeholder:text-muted focus:outline-none transition-colors"
+          className="w-full max-w-[300px] h-11 border-b-2 border-slate-200 focus:border-[#1B4332] bg-transparent px-2 text-center text-sm text-[#1A2922] placeholder:text-[#2E3B33] focus:outline-none transition-colors"
         />
 
         <button
           type="submit"
           disabled={resendCooldown > 0 || isResending}
-          className="w-full max-w-[240px] h-11 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center justify-center shadow-sm transition-colors cursor-pointer"
+          className="w-full max-w-[240px] h-11 rounded-lg bg-[#1B4332] hover:bg-[#143326] disabled:opacity-50 text-white text-sm font-semibold inline-flex items-center justify-center shadow-sm transition-colors cursor-pointer"
         >
           {resendCooldown > 0
             ? `Gửi lại sau ${resendCooldown} giây`
@@ -226,7 +226,7 @@ function VerifyEmailContent() {
       <div className="mt-6">
         <Link
           href={loginHref}
-          className="text-xs font-semibold text-muted hover:text-fg underline underline-offset-4 transition-colors"
+          className="text-xs font-semibold text-[#2E3B33] hover:text-slate-900 underline underline-offset-4 transition-colors"
         >
           Quay lại trang đăng nhập
         </Link>

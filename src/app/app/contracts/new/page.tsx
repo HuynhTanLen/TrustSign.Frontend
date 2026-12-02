@@ -25,7 +25,7 @@ import {
 } from "lucide-react";
 import { contractsApi, hasSignatureBox, isValidEmail, type NewSigner, type RecipientRole } from "@/lib/api/contracts";
 import { templatesApi, type TemplateDetail } from "@/lib/api/templates";
-import { tenantSigner, tenantsApi } from "@/lib/api/tenants";
+import { tenantsApi } from "@/lib/api/tenants";
 import {
   buildFormattedContractFromBlueprint,
   canBeConsortium,
@@ -619,21 +619,21 @@ function Stepper({ step }: { step: Step }) {
           <span
             className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold shrink-0 transition-all duration-300 ${
               i < step
-                ? "bg-success text-white shadow-xs"
+                ? "bg-emerald-600 text-white shadow-xs"
                 : i === step
-                  ? "bg-primary text-white shadow-md shadow-primary/20 scale-105 ring-2 ring-primary-border"
-                  : "bg-line text-muted border border-line"
+                  ? "bg-[#1B4332] text-white shadow-md shadow-[#1B4332]/20 scale-105 ring-2 ring-[#C9DEB0]"
+                  : "bg-slate-100 text-muted border border-line"
             }`}
           >
             {i < step ? <Check className="w-4 h-4 stroke-[2.5]" aria-hidden="true" /> : i + 1}
           </span>
-          <span className={`text-xs sm:text-sm truncate transition-colors ${i === step ? "font-bold text-primary" : i < step ? "font-semibold text-fg" : "text-muted"}`}>
+          <span className={`text-xs sm:text-sm truncate transition-colors ${i === step ? "font-bold text-[#1B4332]" : i < step ? "font-semibold text-fg" : "text-muted"}`}>
             {label}
           </span>
           {i < STEPS.length - 1 && (
-            <span className="hidden sm:block flex-1 h-[2px] bg-line overflow-hidden rounded-full">
+            <span className="hidden sm:block flex-1 h-[2px] bg-slate-200 overflow-hidden rounded-full">
               <span
-                className={`block h-full bg-success origin-left transition-transform duration-300 ${
+                className={`block h-full bg-emerald-500 origin-left transition-transform duration-300 ${
                   i < step ? "scale-x-100" : "scale-x-0"
                 }`}
               />
@@ -726,7 +726,7 @@ function InteractiveContractPaper({
           return (
             <span
               key={`${lineIdx}-${partIdx}`}
-              className={`font-semibold text-fg ${multiline ? "block whitespace-pre-line pl-3" : ""}`}
+              className={`font-semibold text-slate-900 ${multiline ? "block whitespace-pre-line pl-3" : ""}`}
             >
               {val || `[${label}]`}
             </span>
@@ -749,8 +749,8 @@ function InteractiveContractPaper({
               isFocused
                 ? "bg-primary text-white font-bold ring-2 ring-primary/40 shadow-xs"
                 : val
-                  ? "bg-success-subtle text-success border border-success-border font-semibold hover:bg-success-subtle"
-                  : "bg-warning-subtle text-warning border border-dashed border-warning font-medium hover:bg-warning-border"
+                  ? "bg-emerald-50 text-emerald-900 border border-emerald-300 font-semibold hover:bg-emerald-100"
+                  : "bg-amber-100 text-amber-950 border border-dashed border-amber-400 font-medium hover:bg-amber-200"
             }`}
             title={`Nhấn để nhập: ${label}`}
           >
@@ -763,7 +763,7 @@ function InteractiveContractPaper({
   };
 
   return (
-    <div className="bg-white text-fg font-sans px-7 py-6 text-[12px] leading-[1.6] flex flex-col justify-start min-h-[780px]">
+    <div className="bg-white text-slate-900 font-sans px-7 py-6 text-[12px] leading-[1.6] flex flex-col justify-start min-h-[780px]">
       <div>
         {showHeader ? (
           <>
@@ -779,22 +779,22 @@ function InteractiveContractPaper({
             {cover ? (
               <>
                 <ContractCover lines={cover} renderLine={renderLineWithTokens} />
-                {!isPaginatedMode && <hr className="border-dashed border-line-strong mb-3" />}
+                {!isPaginatedMode && <hr className="border-dashed border-slate-300 mb-3" />}
               </>
             ) : (
               <div className="text-center my-2.5">
-                <p className="font-bold text-[14px] uppercase text-primary">
+                <p className="font-bold text-[14px] uppercase text-[#1f5fa8]">
                   {title.trim() || "HỢP ĐỒNG GIAO DỊCH"}
                 </p>
-                <p className="text-[10.5px] text-subtle mt-0.5">
+                <p className="text-[10.5px] text-slate-500 mt-0.5">
                   Ngày lập: {values["ngay_hieu_luc"] || isoToVnDate(toIsoDateInput(new Date()))}
                 </p>
               </div>
             )}
           </>
         ) : (
-          <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-line text-[10.5px] text-subtle">
-            <span className="font-semibold uppercase text-muted truncate">
+          <div className="flex items-center justify-between pb-2.5 mb-3 border-b border-slate-200 text-[10.5px] text-slate-500">
+            <span className="font-semibold uppercase text-slate-700 truncate">
               {title.trim() || "HỢP ĐỒNG GIAO DỊCH"} (Tiếp theo)
             </span>
             <span className="font-mono shrink-0">
@@ -818,7 +818,7 @@ function InteractiveContractPaper({
               return (
                 <p
                   key={idx}
-                  className="text-center font-bold text-[14px] uppercase text-primary my-2"
+                  className="text-center font-bold text-[14px] uppercase text-[#1f5fa8] my-2"
                 >
                   {renderLineWithTokens(line, idx)}
                 </p>
@@ -834,9 +834,9 @@ function InteractiveContractPaper({
         /* Khối đại diện ký nằm ngay dưới điều khoản cuối cùng (đồng bộ với bố cục PDF thực tế) */
         <div
           ref={signatureSectionRef}
-          className="mt-5 pt-4 border-t border-line text-center text-[11px] text-muted pb-4"
+          className="mt-5 pt-4 border-t border-slate-200 text-center text-[11px] text-slate-700 pb-4"
         >
-          <p className="text-[10px] font-bold uppercase tracking-wide text-subtle mb-2">
+          <p className="text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-2">
             XÁC NHẬN CHỮ KÝ ĐIỆN TỬ CỦA CÁC BÊN THAM GIA
           </p>
           {consortium ? (
@@ -850,22 +850,22 @@ function InteractiveContractPaper({
           ) : (
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <p className="font-bold uppercase text-fg">ĐẠI DIỆN BÊN A</p>
-              <p className="text-[10px] italic text-subtle">(Ký, ghi rõ họ tên)</p>
-              <div className="h-20 my-1.5 rounded-sm border border-dashed border-line/80 flex items-center justify-center text-[10px] text-subtle">
+              <p className="font-bold uppercase text-slate-950">ĐẠI DIỆN BÊN A</p>
+              <p className="text-[10px] italic text-slate-500">(Ký, ghi rõ họ tên)</p>
+              <div className="h-20 my-1.5 rounded-sm border border-dashed border-slate-200/80 flex items-center justify-center text-[10px] text-slate-400">
                 Vùng đặt ô chữ ký Bên A
               </div>
-              <p className="font-bold text-fg truncate">
+              <p className="font-bold text-slate-900 truncate">
                 {signers?.[0]?.fullName || values["dai_dien_ben_a"] || values["ten_ben_a"] || ""}
               </p>
             </div>
             <div>
-              <p className="font-bold uppercase text-fg">ĐẠI DIỆN BÊN B</p>
-              <p className="text-[10px] italic text-subtle">(Ký, ghi rõ họ tên)</p>
-              <div className="h-20 my-1.5 rounded-sm border border-dashed border-line/80 flex items-center justify-center text-[10px] text-subtle">
+              <p className="font-bold uppercase text-slate-950">ĐẠI DIỆN BÊN B</p>
+              <p className="text-[10px] italic text-slate-500">(Ký, ghi rõ họ tên)</p>
+              <div className="h-20 my-1.5 rounded-sm border border-dashed border-slate-200/80 flex items-center justify-center text-[10px] text-slate-400">
                 Vùng đặt ô chữ ký Bên B
               </div>
-              <p className="font-bold text-fg truncate">
+              <p className="font-bold text-slate-900 truncate">
                 {signers?.[1]?.fullName ||
                   values["dai_dien_ben_b"] ||
                   values["ho_ten_nhan_vien"] ||
@@ -877,7 +877,7 @@ function InteractiveContractPaper({
           )}
         </div>
       ) : (
-        <div className="mt-6 pt-3 border-t border-dashed border-line-strong flex items-center justify-between text-[11px] text-subtle">
+        <div className="mt-6 pt-3 border-t border-dashed border-slate-300 flex items-center justify-between text-[11px] text-slate-500">
           <span>
             Trang {clampedPage} / {totalPages} · Còn tiếp các điều khoản và mục Đại diện ký tên ở Trang {clampedPage + 1}
           </span>
@@ -906,8 +906,9 @@ export default function NewContractPage() {
   const tenants = useApi("tenants:mine", tenantsApi.mine);
   const currentTenantApi = useApi("tenants:current", tenantsApi.getCurrent);
   const currentTenant = currentTenantApi.data;
-  // Bên A ký bởi người ký mà doanh nghiệp đã khai (người đại diện hoặc người được ủy quyền), không phải người đang soạn.
-  const signerA = tenantSigner(currentTenant);
+  const members = useApi("tenants:members", tenantsApi.getMembers);
+  // Người ký Bên A là người đại diện, tức chủ tham gia sớm nhất (người tạo doanh nghiệp), không phải người đang soạn.
+  const representative = members.data?.find((m) => m.role === "TenantOwner");
 
   const activeTenant = React.useMemo(
     () => tenants.data?.find((t) => t.id === activeTenantId) ?? tenants.data?.[0],
@@ -1066,11 +1067,10 @@ export default function NewContractPage() {
           defaults[k] = company?.taxCode || activeTenant?.taxCode || "";
         } else if (k === "dia_chi_ben_a" && (company?.address || activeTenant?.address)) {
           defaults[k] = company?.address || activeTenant?.address || "";
-        } else if (k === "dai_dien_ben_a" && signerA?.name) {
-          defaults[k] = signerA.name;
-        } else if (k === "chuc_vu_ben_a" && signerA?.title) {
-          // Người được ủy quyền: ghi căn cứ ủy quyền ngay sau chức vụ trong thân hợp đồng.
-          defaults[k] = signerA.authorization ? `${signerA.title}, theo ${signerA.authorization}` : signerA.title;
+        } else if (k === "dai_dien_ben_a") {
+          defaults[k] = company?.representativeName || user.fullName || "";
+        } else if (k === "chuc_vu_ben_a" && company?.representativeTitle) {
+          defaults[k] = company.representativeTitle;
         } else if (k === "sdt_ben_a" && (company?.phone || user.phoneNumber)) {
           defaults[k] = company?.phone || user.phoneNumber || "";
         } else if (k === "email_ben_a") {
@@ -1079,7 +1079,7 @@ export default function NewContractPage() {
       }
       return defaults;
     },
-    [currentTenant, activeTenant, signerA, user.phoneNumber, user.email],
+    [currentTenant, activeTenant, user.fullName, user.phoneNumber, user.email],
   );
 
   // Khi chọn mẫu (mẫu tham khảo hoặc mẫu DB) -> nạp nội dung & tự điền ngày hôm nay + thông tin Bên A
@@ -1525,7 +1525,9 @@ export default function NewContractPage() {
 
   const goToSignersStep = () => {
     const company = currentTenant ?? activeTenant;
-    const repA = values["dai_dien_ben_a"] || signerA?.name || "";
+    const repA = values["dai_dien_ben_a"] || company?.representativeName || representative?.fullName || "";
+    // Hồ sơ cá nhân của người đang soạn chỉ dùng được khi chính họ là người đại diện.
+    const self = representative?.userId === user.id ? user : null;
     const repB =
       values["dai_dien_ben_b"] || values["ho_ten_nhan_vien"] || values["ten_ben_b"] || "";
 
@@ -1555,10 +1557,10 @@ export default function NewContractPage() {
         next[0] = {
           ...next[0],
           fullName: repA || next[0].fullName,
-          email: next[0].email || signerA?.email || "",
-          phone: next[0].phone || company?.phone || "",
+          email: next[0].email || representative?.email || company?.contactEmail || "",
+          phone: next[0].phone || company?.phone || self?.phoneNumber || "",
           organization: next[0].organization || company?.name || "",
-          title: next[0].title || signerA?.title || "",
+          title: next[0].title || company?.representativeTitle || self?.jobTitle || "",
           role: next[0].role ?? "Signer",
         };
       }
@@ -2636,25 +2638,9 @@ export default function NewContractPage() {
           </div>
         </div>
       )}
-      {!needsApproval && currentTenant && currentTenant.verificationStatus !== "Verified" && (
-        <p role="status" className="rounded border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning">
-          Doanh nghiệp chưa được xác thực nên bạn soạn và lưu nháp được nhưng chưa gửi ký được.{" "}
-          <Link href="/app/settings?tab=company" className="underline">
-            Nộp giấy đăng ký kinh doanh
-          </Link>
-        </p>
-      )}
-      {currentTenant && !(signerA?.name && signerA.email) && (
-        <p role="status" className="rounded border border-warning-border bg-warning-subtle px-4 py-3 text-sm text-warning">
-          Doanh nghiệp chưa khai người ký hợp đồng (họ tên, email) nên Bên A sẽ không được điền sẵn.{" "}
-          <Link href="/app/settings?tab=company" className="underline">
-            Khai trong Cài đặt
-          </Link>
-        </p>
-      )}
       <Stepper step={step} />
 
-      <div key={step} className="">
+      <div key={step} className="motion-safe:animate-fade-up">
         {step === 0 && (
           <Card title="Nguồn & Điền thông tin hợp đồng" icon={FileText}>
             <div className="flex flex-col gap-4">
@@ -3095,7 +3081,7 @@ export default function NewContractPage() {
                           <Badge
                             className={
                               s.role === "Approver" || s.role === "Coordinator"
-                                ? "bg-warning/15 text-warning"
+                                ? "bg-amber-500/15 text-amber-700"
                                 : s.role === "Cc"
                                   ? "bg-strip text-muted"
                                   : i === 0
@@ -3431,7 +3417,7 @@ export default function NewContractPage() {
                   {/* Khung cuộn bên ngoài */}
                   <div
                     ref={placementScrollRef}
-                    className="w-full max-w-[560px] max-h-[640px] overflow-y-auto rounded-md border-2 border-line-strong bg-line p-3 shadow-inner"
+                    className="w-full max-w-[560px] max-h-[640px] overflow-y-auto rounded-md border-2 border-line-strong bg-slate-100 p-3 shadow-inner"
                   >
                     {/* Tờ A4 đầy đủ chiều cao để không bị cắt phần cuối */}
                     <div
@@ -3522,16 +3508,8 @@ export default function NewContractPage() {
         )}
 
         {step === 3 && (
-          <Card title="Kiểm tra trước khi gửi" icon={Send}>
+          <Card title="Kiểm tra trước khi lưu nháp hoặc gửi Email xác nhận ký" icon={Send}>
             <div className="flex flex-col gap-4">
-              {values["dai_dien_ben_a"]?.trim() &&
-                signers[0] &&
-                values["dai_dien_ben_a"].trim().toLowerCase() !== signers[0].fullName.trim().toLowerCase() && (
-                  <p role="alert" className="rounded border border-warning-border bg-warning-subtle px-3 py-2 text-sm text-warning">
-                    Thân hợp đồng ghi người ký Bên A là <strong>{values["dai_dien_ben_a"]}</strong> nhưng lượt ký đầu tiên là{" "}
-                    <strong>{signers[0].fullName}</strong>. Hãy sửa cho khớp trước khi gửi.
-                  </p>
-                )}
               <dl className="grid grid-cols-1 sm:grid-cols-[190px_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
                 <dt className="text-muted">Tên hợp đồng</dt>
                 <dd className="font-semibold text-fg">{title}</dd>
@@ -3573,8 +3551,8 @@ export default function NewContractPage() {
                           )}
                           <span className="text-muted">({s.email})</span>
                           {isSigner ? (
-                            <span className="text-xs px-1.5 py-0.5 rounded bg-page border border-line text-muted">
-                              Ô ký ở trang {s.pageNumber}
+                            <span className="font-mono text-xs px-1.5 py-0.5 rounded-sm bg-page border border-line text-muted">
+                              Trang {s.pageNumber} · X={s.boxX}, Y={s.boxY}
                             </span>
                           ) : (
                             <span className="text-xs px-1.5 py-0.5 rounded-sm bg-strip border border-line text-muted">
@@ -3613,7 +3591,7 @@ export default function NewContractPage() {
                     disabled={isSavingDraft}
                   >
                     <Send className="w-4 h-4" aria-hidden="true" />
-                    {needsApproval ? "Trình duyệt" : "Duyệt và gửi ký"}
+                    {needsApproval ? "Trình duyệt" : "Gửi Email xác nhận ký"}
                   </Button>
                 </div>
               </div>
@@ -3627,14 +3605,14 @@ export default function NewContractPage() {
       <Dialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        title={needsApproval ? "Trình hợp đồng để duyệt" : "Duyệt và gửi ký"}
+        title={needsApproval ? "Trình hợp đồng để duyệt" : "Gửi Email xác nhận ký"}
         footer={
           <>
             <Button variant="secondary" onClick={() => setConfirmOpen(false)} disabled={isSending}>
               Hủy
             </Button>
             <Button variant="primary" onClick={handleSend} isLoading={isSending}>
-              {needsApproval ? "Trình duyệt" : "Duyệt và gửi ký"}
+              {needsApproval ? "Trình duyệt" : "Xác nhận gửi"}
             </Button>
           </>
         }
@@ -3646,7 +3624,7 @@ export default function NewContractPage() {
             </>
           ) : (
             <>
-              Sau khi gửi, nội dung hợp đồng <span className="font-semibold">{title}</span> không sửa được nữa và gói của bạn bị trừ 1 hợp đồng. Thư mời ký kèm mã OTP gửi tới người ký đầu tiên (<strong>{signers[0]?.email}</strong>); người sau nhận thư khi tới lượt.
+              Hệ thống sẽ khóa nội dung hợp đồng <span className="font-semibold">{title}</span> bằng mã băm SHA-256, trừ <strong>01 lượt hợp đồng</strong> trong hạn mức gói cước, và gửi <strong>Email xác nhận ký kèm OTP</strong> đến người đầu tiên (<strong>{signers[0]?.email}</strong>). Người sau nhận email khi tới lượt.
             </>
           )}
         </p>

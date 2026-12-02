@@ -30,17 +30,19 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   tone?: BadgeTone;
   size?: "sm" | "md";
   dot?: boolean;
+  /** Bật hiệu ứng sóng xung quanh chấm trạng thái (beacon pulse). */
+  pulse?: boolean;
 }
 
 const tones: Record<BadgeTone, string> = {
-  draft: "bg-badge-draft-bg text-badge-draft-fg ring-transparent",
-  pending: "bg-badge-pending-bg text-badge-pending-fg ring-transparent",
-  signing: "bg-badge-signing-bg text-badge-signing-fg ring-transparent",
-  trial: "bg-primary-subtle text-primary ring-transparent",
-  completed: "bg-badge-completed-bg text-badge-completed-fg ring-transparent",
-  declined: "bg-badge-declined-bg text-badge-declined-fg ring-transparent",
-  cancelled: "bg-badge-cancelled-bg text-badge-cancelled-fg ring-transparent",
-  expired: "bg-badge-expired-bg text-badge-expired-fg ring-transparent",
+  draft: "bg-[#475569] text-white ring-[#334155] shadow-xs",
+  pending: "bg-[#B45309] text-white ring-[#92400E] shadow-xs",
+  signing: "bg-[#0F766E] text-white ring-[#115E59] shadow-xs",
+  trial: "bg-[#1D4ED8] text-white ring-[#1E40AF] shadow-xs",
+  completed: "bg-[#1B4332] text-white ring-[#143326] shadow-xs",
+  declined: "bg-[#991B1B] text-white ring-[#7F1D1D] shadow-xs",
+  cancelled: "bg-[#334155] text-white ring-[#1E293B] shadow-xs",
+  expired: "bg-[#C2410C] text-white ring-[#9A3412] shadow-xs",
 };
 
 const sizes = {
@@ -72,6 +74,7 @@ export function Badge({
   tone,
   size = "md",
   dot,
+  pulse,
   children,
   ...props
 }: BadgeProps) {
@@ -83,12 +86,14 @@ export function Badge({
 
   // Không có trạng thái lẫn tone thì màu do className quyết định; thêm màu mặc định sẽ đè chữ trắng lên nền nhạt.
   const activeTone = tone ?? resolved?.tone;
-  const showDot = dot ?? Boolean(contractStatus);
+  const showDot = dot ?? false;
+  const shouldPulse = pulse ?? false;
 
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded font-medium ring-1 ring-inset whitespace-nowrap select-none",
+        "inline-flex items-center rounded-sm font-semibold ring-1 ring-inset whitespace-nowrap select-none",
+        "transition-colors duration-150",
         sizes[size],
         activeTone && tones[activeTone],
         className,
@@ -97,6 +102,12 @@ export function Badge({
     >
       {showDot && (
         <span className="relative flex h-2 w-2 shrink-0 items-center justify-center">
+          {shouldPulse && (
+            <span
+              aria-hidden="true"
+              className="absolute inline-flex h-full w-full rounded-full bg-current opacity-75 animate-ping"
+            />
+          )}
           <span
             aria-hidden="true"
             className="relative inline-flex h-1.5 w-1.5 rounded-full bg-current"

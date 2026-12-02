@@ -32,14 +32,14 @@ function getStrengthMeta(score: number): { label: string; color: string } {
   switch (score) {
     case 0:
     case 1:
-      return { label: "Yếu", color: "bg-danger" };
+      return { label: "Yếu", color: "bg-rose-500" };
     case 2:
-      return { label: "Trung bình", color: "bg-warning" };
+      return { label: "Trung bình", color: "bg-amber-500" };
     case 3:
     case 4:
-      return { label: "Mạnh", color: "bg-success" };
+      return { label: "Mạnh", color: "bg-emerald-600" };
     default:
-      return { label: "", color: "bg-line" };
+      return { label: "", color: "bg-slate-200" };
   }
 }
 
@@ -47,13 +47,13 @@ function getStrengthMeta(score: number): { label: string; color: string } {
 function MailSentIllustration() {
   return (
     <svg viewBox="0 0 96 96" className="w-20 h-20 mx-auto" fill="none" aria-hidden="true">
-      <rect x="24" y="14" width="38" height="68" rx="7" fill="var(--color-surface-alt)" stroke="var(--color-fg)" strokeWidth="3" />
-      <line x1="37" y1="21" x2="49" y2="21" stroke="var(--color-fg)" strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="43" cy="74" r="2.2" fill="var(--color-fg)" />
-      <rect x="44" y="34" width="36" height="24" rx="4" fill="var(--color-primary)" stroke="var(--color-fg)" strokeWidth="2.8" />
-      <path d="M46 37L62 49L78 37" stroke="var(--color-primary-subtle)" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-      <line x1="68" y1="26" x2="78" y2="26" stroke="var(--color-fg)" strokeWidth="2.5" strokeLinecap="round" />
-      <line x1="72" y1="65" x2="80" y2="65" stroke="var(--color-fg)" strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="24" y="14" width="38" height="68" rx="7" fill="#F8FAFC" stroke="#1E293B" strokeWidth="3" />
+      <line x1="37" y1="21" x2="49" y2="21" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" />
+      <circle cx="43" cy="74" r="2.2" fill="#1E293B" />
+      <rect x="44" y="34" width="36" height="24" rx="4" fill="#1B4332" stroke="#1A2922" strokeWidth="2.8" />
+      <path d="M46 37L62 49L78 37" stroke="#DCEBC7" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      <line x1="68" y1="26" x2="78" y2="26" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" />
+      <line x1="72" y1="65" x2="80" y2="65" stroke="#1E293B" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }
@@ -192,43 +192,43 @@ function RegisterForm() {
   if (isSuccess) {
     return (
       <div className="text-center py-2">
-        <p className="text-xs font-semibold tracking-[0.14em] uppercase text-muted mb-6">
+        <p className="text-xs font-semibold tracking-[0.14em] uppercase text-[#2E3B33] mb-6">
           Xác thực tài khoản
         </p>
 
         <MailSentIllustration />
 
-        <h1 className="mt-6 text-2xl font-semibold text-fg">
+        <h1 className="mt-6 text-2xl font-extrabold tracking-tight text-slate-900">
           Kiểm tra hộp thư của bạn
         </h1>
 
-        <p className="mt-2.5 text-sm text-muted leading-relaxed max-w-xs mx-auto">
+        <p className="mt-2.5 text-sm text-[#2E3B33] leading-relaxed max-w-xs mx-auto">
           Liên kết xác minh đã được gửi đến{" "}
-          <span className="font-semibold text-fg">{registeredEmail}</span>. Mở hộp thư và nhấn vào liên kết để kích hoạt tài khoản.
+          <span className="font-semibold text-slate-800">{registeredEmail}</span>. Mở hộp thư và nhấn vào liên kết để kích hoạt tài khoản.
         </p>
 
         {process.env.NODE_ENV !== "production" && (
-          <div className="mt-5 p-3 rounded-lg border border-line bg-surface-alt text-xs text-muted">
+          <div className="mt-5 p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs text-[#2E3B33]">
             Môi trường thử nghiệm cục bộ: xem email tại{" "}
-            <code className="font-mono font-bold text-fg">http://localhost:8025</code>
+            <code className="font-mono font-bold text-slate-900">http://localhost:8025</code>
           </div>
         )}
 
         <div className="mt-7 flex flex-col items-center gap-3">
           <Link
             href={loginHref}
-            className="w-full max-w-[260px] h-11 rounded-lg bg-primary hover:bg-primary-hover text-white text-sm font-semibold inline-flex items-center justify-center shadow-sm transition-colors"
+            className="w-full max-w-[260px] h-11 rounded-lg bg-[#1B4332] hover:bg-[#143326] text-white text-sm font-semibold inline-flex items-center justify-center shadow-sm transition-colors"
           >
             Đến trang đăng nhập
           </Link>
 
-          <p className="text-xs text-muted mt-1">
+          <p className="text-xs text-[#2E3B33] mt-1">
             Chưa nhận được email?{" "}
             <button
               type="button"
               onClick={handleResend}
               disabled={resendCooldown > 0 || isResending}
-              className="font-semibold text-primary hover:underline disabled:opacity-50 cursor-pointer"
+              className="font-semibold text-[#1B4332] hover:underline disabled:opacity-50 cursor-pointer"
             >
               {resendCooldown > 0 ? `Gửi lại (${resendCooldown}s)` : isResending ? "Đang gửi..." : "Gửi lại"}
             </button>
@@ -240,7 +240,7 @@ function RegisterForm() {
               setIsSuccess(false);
               setResendCooldown(0);
             }}
-            className="text-xs text-muted hover:text-fg underline underline-offset-4 cursor-pointer"
+            className="text-xs text-[#2E3B33] hover:text-slate-900 underline underline-offset-4 cursor-pointer"
           >
             Nhập sai email? Đăng ký lại
           </button>
@@ -255,13 +255,13 @@ function RegisterForm() {
   return (
     <div>
       <div className="mb-6">
-        <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-muted">
+        <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#2E3B33]">
           02 / Đăng ký
         </p>
-        <h1 className="mt-2 text-3xl font-semibold text-fg">
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
           Tạo tài khoản mới.
         </h1>
-        <p className="mt-1.5 text-sm text-muted">
+        <p className="mt-1.5 text-sm text-[#2E3B33]">
           Khởi tạo tài khoản cá nhân trên nền tảng TrustSign.
         </p>
       </div>
@@ -269,17 +269,17 @@ function RegisterForm() {
       {errorMessage && (
         <div
           role="alert"
-          className="mb-5 p-3.5 rounded-lg border border-danger-border bg-danger-subtle text-sm text-danger-hover flex items-start gap-2.5"
+          className="mb-5 p-3.5 rounded-lg border border-rose-200 bg-rose-50 text-sm text-rose-800 flex items-start gap-2.5"
         >
-          <CircleAlert className="w-4 h-4 mt-0.5 shrink-0 text-danger" aria-hidden="true" />
+          <CircleAlert className="w-4 h-4 mt-0.5 shrink-0 text-rose-600" aria-hidden="true" />
           <p className="font-medium leading-snug">{errorMessage}</p>
         </div>
       )}
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
         <div>
-          <label htmlFor="reg-name" className="block text-xs font-semibold text-fg mb-1.5">
-            Họ và tên <span className="text-danger">*</span>
+          <label htmlFor="reg-name" className="block text-xs font-semibold text-slate-800 mb-1.5">
+            Họ và tên <span className="text-rose-600">*</span>
           </label>
           <input
             id="reg-name"
@@ -290,13 +290,13 @@ function RegisterForm() {
             placeholder="Nguyễn Văn An"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="w-full h-11 rounded-lg border border-line-strong bg-white px-3.5 text-sm text-fg placeholder:text-muted transition-all focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+            className="w-full h-11 rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-[#2E3B33] transition-all focus:outline-none focus:border-[#1B4332] focus:ring-2 focus:ring-[#1B4332]/15"
           />
         </div>
 
         <div>
-          <label htmlFor="reg-email" className="block text-xs font-semibold text-fg mb-1.5">
-            Email công việc <span className="text-danger">*</span>
+          <label htmlFor="reg-email" className="block text-xs font-semibold text-slate-800 mb-1.5">
+            Email công việc <span className="text-rose-600">*</span>
           </label>
           <input
             id="reg-email"
@@ -306,13 +306,13 @@ function RegisterForm() {
             placeholder="ten@doanhnghiep.vn"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full h-11 rounded-lg border border-line-strong bg-white px-3.5 text-sm text-fg placeholder:text-muted transition-all focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+            className="w-full h-11 rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-[#2E3B33] transition-all focus:outline-none focus:border-[#1B4332] focus:ring-2 focus:ring-[#1B4332]/15"
           />
         </div>
 
         <div>
-          <label htmlFor="reg-phone" className="block text-xs font-semibold text-fg mb-1.5">
-            Số điện thoại <span className="text-muted font-normal">(không bắt buộc)</span>
+          <label htmlFor="reg-phone" className="block text-xs font-semibold text-slate-800 mb-1.5">
+            Số điện thoại <span className="text-[#2E3B33] font-normal">(không bắt buộc)</span>
           </label>
           <input
             id="reg-phone"
@@ -321,13 +321,13 @@ function RegisterForm() {
             placeholder="0912345678"
             value={phoneNumber}
             onChange={(e) => setPhoneNumber(e.target.value)}
-            className="w-full h-11 rounded-lg border border-line-strong bg-white px-3.5 text-sm text-fg placeholder:text-muted transition-all focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+            className="w-full h-11 rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-[#2E3B33] transition-all focus:outline-none focus:border-[#1B4332] focus:ring-2 focus:ring-[#1B4332]/15"
           />
         </div>
 
         <div>
-          <label htmlFor="reg-password" className="block text-xs font-semibold text-fg mb-1.5">
-            Mật khẩu <span className="text-danger">*</span>
+          <label htmlFor="reg-password" className="block text-xs font-semibold text-slate-800 mb-1.5">
+            Mật khẩu <span className="text-rose-600">*</span>
           </label>
           <div className="relative">
             <input
@@ -338,12 +338,12 @@ function RegisterForm() {
               placeholder="Tối thiểu 8 ký tự"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full h-11 rounded-lg border border-line-strong bg-white pl-3.5 pr-14 text-sm text-fg placeholder:text-muted transition-all focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+              className="w-full h-11 rounded-lg border border-slate-300 bg-white pl-3.5 pr-14 text-sm text-slate-900 placeholder:text-[#2E3B33] transition-all focus:outline-none focus:border-[#1B4332] focus:ring-2 focus:ring-[#1B4332]/15"
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute inset-y-0 right-0 px-3.5 text-xs font-semibold text-muted hover:text-fg transition-colors cursor-pointer"
+              className="absolute inset-y-0 right-0 px-3.5 text-xs font-semibold text-[#2E3B33] hover:text-slate-900 transition-colors cursor-pointer"
               aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
             >
               {showPassword ? "Ẩn" : "Hiện"}
@@ -353,15 +353,15 @@ function RegisterForm() {
           {password.length > 0 && (
             <div className="mt-2 flex flex-col gap-1.5" aria-live="polite">
               <div className="flex justify-between items-center text-xs">
-                <span className="text-muted">Độ an toàn mật khẩu</span>
-                <span className="font-semibold text-fg">{strengthLabel}</span>
+                <span className="text-[#2E3B33]">Độ an toàn mật khẩu</span>
+                <span className="font-semibold text-slate-800">{strengthLabel}</span>
               </div>
               <div className="flex h-1.5 gap-1.5 w-full">
                 {[1, 2, 3, 4].map((step) => (
                   <div
                     key={step}
                     className={`h-full flex-1 rounded-full ${
-                      strength >= step ? strengthColor : "bg-line"
+                      strength >= step ? strengthColor : "bg-slate-200"
                     }`}
                   />
                 ))}
@@ -371,8 +371,8 @@ function RegisterForm() {
         </div>
 
         <div>
-          <label htmlFor="reg-confirm" className="block text-xs font-semibold text-fg mb-1.5">
-            Nhập lại mật khẩu <span className="text-danger">*</span>
+          <label htmlFor="reg-confirm" className="block text-xs font-semibold text-slate-800 mb-1.5">
+            Nhập lại mật khẩu <span className="text-rose-600">*</span>
           </label>
           <input
             id="reg-confirm"
@@ -382,7 +382,7 @@ function RegisterForm() {
             placeholder="Nhập lại mật khẩu"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
-            className="w-full h-11 rounded-lg border border-line-strong bg-white px-3.5 text-sm text-fg placeholder:text-muted transition-all focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+            className="w-full h-11 rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-[#2E3B33] transition-all focus:outline-none focus:border-[#1B4332] focus:ring-2 focus:ring-[#1B4332]/15"
           />
         </div>
 
@@ -393,12 +393,12 @@ function RegisterForm() {
             required
             checked={acceptTerms}
             onChange={(e) => setAcceptTerms(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-line-strong accent-primary cursor-pointer"
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[#1B4332] cursor-pointer"
           />
-          <label htmlFor="accept-terms" className="text-xs text-muted leading-relaxed cursor-pointer select-none">
+          <label htmlFor="accept-terms" className="text-xs text-[#2E3B33] leading-relaxed cursor-pointer select-none">
             Tôi đồng ý với{" "}
-            <span className="text-fg font-semibold underline underline-offset-2">Điều khoản sử dụng</span> và{" "}
-            <span className="text-fg font-semibold underline underline-offset-2">
+            <span className="text-slate-800 font-semibold underline underline-offset-2">Điều khoản sử dụng</span> và{" "}
+            <span className="text-slate-800 font-semibold underline underline-offset-2">
               Chính sách bảo vệ dữ liệu cá nhân (NĐ 13/2023)
             </span>.
           </label>
@@ -407,7 +407,7 @@ function RegisterForm() {
         <button
           type="submit"
           disabled={!acceptTerms || isLoading}
-          className="mt-1 w-full h-11 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-50 text-white text-sm font-semibold px-4 flex items-center justify-between transition-colors cursor-pointer shadow-xs"
+          className="mt-1 w-full h-11 rounded-lg bg-[#1B4332] hover:bg-[#143326] disabled:opacity-50 text-white text-sm font-semibold px-4 flex items-center justify-between transition-colors cursor-pointer shadow-xs"
         >
           <span>{isLoading ? "Đang tạo tài khoản..." : "Đăng ký"}</span>
           {isLoading ? (
@@ -419,18 +419,18 @@ function RegisterForm() {
       </form>
 
       <div className="my-5 flex items-center gap-3">
-        <span className="h-px flex-1 bg-line" />
-        <span className="text-[11px] font-medium uppercase tracking-wider text-muted">hoặc</span>
-        <span className="h-px flex-1 bg-line" />
+        <span className="h-px flex-1 bg-slate-200" />
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[#2E3B33]">hoặc</span>
+        <span className="h-px flex-1 bg-slate-200" />
       </div>
 
       <GoogleSignIn onSuccess={goHome} />
 
-      <div className="mt-6 pt-5 border-t border-line text-center text-sm text-muted">
+      <div className="mt-6 pt-5 border-t border-slate-200 text-center text-sm text-[#2E3B33]">
         Đã có tài khoản?{" "}
         <Link
           href={loginHref}
-          className="text-primary font-bold underline underline-offset-4 hover:text-primary-hover transition-colors"
+          className="text-[#1B4332] font-bold underline underline-offset-4 hover:text-[#143326] transition-colors"
         >
           Đăng nhập
         </Link>

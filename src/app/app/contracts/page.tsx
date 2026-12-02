@@ -10,8 +10,6 @@ import {
   X,
 } from "lucide-react";
 import { contractsApi } from "@/lib/api/contracts";
-import { tenantsApi } from "@/lib/api/tenants";
-import { useWorkspace } from "@/lib/workspace-context";
 import { useApi } from "@/lib/use-api";
 import { formatDateTime } from "@/lib/format";
 import { Badge, type ContractStatus } from "@/components/ui/badge";
@@ -43,15 +41,6 @@ export default function ContractsListPage() {
   const query = searchParams.get("query") ?? "";
   const statusParam = (searchParams.get("status") ?? "") as ContractStatus | "";
   const [draftSearch, setDraftSearch] = React.useState(query);
-
-  // Tab "Chờ duyệt" chỉ có nghĩa khi doanh nghiệp có Nhân viên (hợp đồng của Nhân viên cần duyệt).
-  const { currentRole } = useWorkspace();
-  const { data: members } = useApi(`members-for-approval:${currentRole}`, () =>
-    currentRole === "TenantOwner" ? tenantsApi.getMembers() : Promise.resolve(null),
-  );
-  const showApproval =
-    statusParam === "PendingApproval" || currentRole !== "TenantOwner" || Boolean(members?.some((m) => m.role === "Employee"));
-  const tabs = FILTER_TABS.filter((t) => t.id !== "approval" || showApproval);
 
   const {
     data,
@@ -92,21 +81,21 @@ export default function ContractsListPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Hợp đồng"
-        description="Soạn, gửi ký và theo dõi hợp đồng của doanh nghiệp."
+        title="Quản lý Hợp đồng"
+        description="Tra cứu hợp đồng pháp lý, kiểm tra thứ tự luồng ký kết và tải bản PDF đã ký số"
         actions={
           <Link href="/app/contracts/new">
-            <Button variant="accent" leftIcon={<Plus className="w-4 h-4" />}>
-              Soạn hợp đồng
+            <Button variant="accent" glow leftIcon={<Plus className="w-4 h-4" />}>
+              Soạn hợp đồng mới
             </Button>
           </Link>
         }
       />
 
       {/* THANH TABS LỌC NHANH TRẠNG THÁI */}
-      <div className="bg-surface border border-line rounded px-4">
+      <div className="bg-surface border border-line rounded-xl px-4 py-1 shadow-xs overflow-x-auto">
         <Tabs
-          tabs={tabs.map((t) => ({
+          tabs={FILTER_TABS.map((t) => ({
             id: t.id,
             label: t.label,
           }))}
@@ -194,7 +183,7 @@ export default function ContractsListPage() {
                 key: "code",
                 header: "Mã HĐ",
                 render: (c) => (
-                  <span className="font-mono text-xs font-semibold text-muted bg-strip px-2 py-0.5 rounded border border-line">
+                  <span className="font-mono text-xs font-semibold text-slate-700 bg-strip px-2 py-0.5 rounded border border-line">
                     {c.code}
                   </span>
                 ),
@@ -218,7 +207,7 @@ export default function ContractsListPage() {
                 key: "partner",
                 header: "Bên ký (Bên B)",
                 render: (c) => (
-                  <span className="font-medium text-fg truncate block max-w-xs" title={c.partner}>
+                  <span className="font-medium text-slate-900 truncate block max-w-xs" title={c.partner}>
                     {c.partner || "Chưa cập nhật"}
                   </span>
                 ),
@@ -244,7 +233,7 @@ export default function ContractsListPage() {
                 align: "right",
                 hideOnMobile: true,
                 render: (c) => (
-                  <span className="text-xs text-muted">
+                  <span className="text-xs text-slate-600">
                     {c.dueAt ? formatDateTime(c.dueAt) : "—"}
                   </span>
                 ),

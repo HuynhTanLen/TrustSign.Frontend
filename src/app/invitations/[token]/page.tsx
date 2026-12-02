@@ -84,14 +84,14 @@ function AcceptInvitationContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-page text-fg">
-      <header className="h-14 bg-surface border-b border-line">
+      <header className="h-16 navy-panel text-white border-b border-white/10 shadow-xs">
         <div className="h-full max-w-content mx-auto px-4 lg:px-6 flex items-center justify-between">
-          <Wordmark />
+          <Wordmark tone="light" />
         </div>
       </header>
 
       <main className="flex-1 flex items-center justify-center p-4 sm:p-6">
-        <div className="w-full max-w-[500px]">
+        <div className="w-full max-w-[500px] motion-safe:animate-fade-up">
           <Card
             title="Lời mời tham gia doanh nghiệp"
             icon={Building2}

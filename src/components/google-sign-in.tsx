@@ -71,15 +71,15 @@ export function GoogleSignIn({ onSuccess }: { onSuccess: (user: UserDto) => void
   return (
     <div className="flex flex-col gap-3">
       {error && (
-        <div role="alert" className="p-3.5 rounded-xl border border-danger-border bg-danger-subtle text-sm text-danger-hover flex items-start gap-3">
-          <CircleAlert className="w-4 h-4 mt-0.5 shrink-0 text-danger" aria-hidden="true" />
+        <div role="alert" className="p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-sm text-rose-800 flex items-start gap-3">
+          <CircleAlert className="w-4 h-4 mt-0.5 shrink-0 text-rose-600" aria-hidden="true" />
           <p className="font-semibold">{error}</p>
         </div>
       )}
 
       {pending?.step === "password" && (
         <form
-          className="rounded-xl border border-line bg-surface-alt p-4 text-sm text-muted flex flex-col gap-3"
+          className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700 flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             void submit(pending.idToken, { password });
@@ -93,7 +93,7 @@ export function GoogleSignIn({ onSuccess }: { onSuccess: (user: UserDto) => void
             placeholder="Mật khẩu TrustSign"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full h-10 rounded-lg border border-line-strong bg-white px-3 text-sm focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/15"
+            className="w-full h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm focus:outline-none focus:border-[#1B4332] focus:ring-4 focus:ring-[#1B4332]/15"
           />
           <div className="flex gap-2">
             <Button type="submit" size="sm" isLoading={busy}>Liên kết và đăng nhập</Button>
@@ -108,7 +108,7 @@ export function GoogleSignIn({ onSuccess }: { onSuccess: (user: UserDto) => void
             <GoogleMark />
             Tiếp tục với Google
           </Button>
-          <p className="text-center text-xs text-subtle">
+          <p className="text-center text-xs text-slate-500">
             Nếu email Google chưa có tài khoản, hệ thống sẽ tạo luôn. Tiếp tục nghĩa là bạn đồng ý với Điều khoản sử dụng và
             Chính sách bảo vệ dữ liệu cá nhân (NĐ 13/2023).
           </p>

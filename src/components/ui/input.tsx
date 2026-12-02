@@ -37,7 +37,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         {(label || labelRight) && (
           <div className="flex items-center justify-between gap-2">
             {label && (
-              <label htmlFor={inputId} className="text-[13px] font-medium text-fg">
+              <label htmlFor={inputId} className="text-[13px] font-semibold text-fg">
                 {label}
                 {props.required && (
                   <span aria-hidden="true" className="text-danger ml-0.5">
@@ -64,9 +64,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={error ? true : undefined}
             aria-describedby={error || helperText ? messageId : undefined}
             className={cn(
-              "w-full h-control rounded border bg-surface text-sm text-fg placeholder:text-subtle",
+              "w-full h-control rounded-lg border bg-surface text-sm text-fg shadow-xs placeholder:text-muted/65",
               "transition-all duration-200",
-              "focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted",
+              "focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted",
               leftIcon ? "pl-10" : "pl-3.5",
               rightIcon ? "pr-10" : "pr-3.5",
               error
@@ -115,7 +115,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className={cn("group w-full flex flex-col gap-1.5", containerClassName)}>
         {label && (
-          <label htmlFor={textareaId} className="text-[13px] font-medium text-fg">
+          <label htmlFor={textareaId} className="text-[13px] font-semibold text-fg">
             {label}
             {props.required && (
               <span aria-hidden="true" className="text-danger ml-0.5">
@@ -131,9 +131,9 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-invalid={error ? true : undefined}
           aria-describedby={error || helperText ? messageId : undefined}
           className={cn(
-            "w-full rounded border bg-surface px-3 py-2 text-sm text-fg placeholder:text-subtle",
+            "w-full rounded-lg border bg-surface px-3.5 py-2.5 text-sm text-fg shadow-xs placeholder:text-muted/65",
             "transition-all duration-200",
-            "focus:outline-none focus:ring-2 disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted",
+            "focus:outline-none focus:ring-4 disabled:cursor-not-allowed disabled:bg-strip disabled:text-muted",
             error
               ? "border-danger focus:border-danger focus:ring-danger/20"
               : "border-line-strong hover:border-muted/60 focus:border-primary focus:ring-primary/15",

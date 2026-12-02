@@ -208,7 +208,7 @@ export default function SignaturesPage() {
               key={s.id}
               title={s.label}
               icon={PenTool}
-              className={` ${s.isDefault ? "border-primary" : ""}`}
+              className={`motion-safe:animate-fade-up ${s.isDefault ? "border-primary" : ""}`}
               actions={
                 s.isDefault ? (
                   <span className="inline-flex items-center gap-1 h-[22px] px-2 rounded-sm bg-primary text-white text-xs font-semibold">

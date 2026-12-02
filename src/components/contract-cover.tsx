@@ -4,10 +4,10 @@ import { lineFormat, type Align } from "@/lib/contract-style";
 
 /** Kiểu chữ cho từng loại dòng thân hợp đồng trong bản xem trước (xem contractLineKind). */
 export const CONTRACT_LINE_CLASS = {
-  part: "text-center font-bold text-[12.5px] text-fg mt-3",
-  heading: "font-bold text-[12px] text-fg mt-1.5",
-  sub: "pl-5 text-[11.5px] text-fg",
-  text: "text-[11.5px] text-fg",
+  part: "text-center font-bold text-[12.5px] text-slate-950 mt-3",
+  heading: "font-bold text-[12px] text-slate-950 mt-1.5",
+  sub: "pl-5 text-[11.5px] text-slate-800",
+  text: "text-[11.5px] text-slate-800",
 } as const;
 
 const ALIGN_CLASS: Record<Align, string> = {
@@ -42,10 +42,10 @@ export function ConsortiumSignatures({
 }) {
   const cell = (key: number, title: React.ReactNode, note?: React.ReactNode) => (
     <div key={key}>
-      <p className="font-bold uppercase text-fg">{title}</p>
-      {note && <p className="text-[10px] text-subtle">{note}</p>}
-      <p className="text-[10px] italic text-subtle">(Ký, ghi rõ họ tên)</p>
-      <div className="h-16 my-1 rounded-sm border border-dashed border-line-strong" />
+      <p className="font-bold uppercase text-slate-950">{title}</p>
+      {note && <p className="text-[10px] text-slate-500">{note}</p>}
+      <p className="text-[10px] italic text-slate-500">(Ký, ghi rõ họ tên)</p>
+      <div className="h-16 my-1 rounded-sm border border-dashed border-slate-300" />
     </div>
   );
   const consortium = <>ĐẠI DIỆN BÊN B - LIÊN DANH {renderLine(signature.name, 0)}</>;
@@ -73,7 +73,7 @@ export function ConsortiumSignatures({
   return (
     <div className="flex flex-col gap-2">
       {cell(0, "ĐẠI DIỆN BÊN A")}
-      <p className="font-bold uppercase text-fg">{consortium}</p>
+      <p className="font-bold uppercase text-slate-950">{consortium}</p>
       <div className="grid grid-cols-2 gap-4">
         {signature.members.map((m, i) =>
           cell(i, <>{i + 1}. {renderLine(m, i)}</>, i === 0 ? "(Thành viên đứng đầu liên danh)" : "(Thành viên liên danh)"),
@@ -92,7 +92,7 @@ export function ContractCover({
   renderLine: (text: string, index: number) => React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2.5 py-8 text-center text-[12px] text-fg">
+    <div className="flex flex-col items-center gap-2.5 py-8 text-center text-[12px] text-slate-900">
       {lines.map((line, i) => {
         const { text, kind } = coverLineText(line, new Date());
         const isTitle = lines[i + 1] === "[SỐ]";
@@ -108,7 +108,7 @@ export function ContractCover({
                   : isJoin
                     ? "font-bold mt-3"
                     : kind === "number"
-                      ? "text-[11px] text-subtle mb-3"
+                      ? "text-[11px] text-slate-500 mb-3"
                       : "font-semibold"
             }
           >

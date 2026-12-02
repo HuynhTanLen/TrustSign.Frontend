@@ -277,42 +277,42 @@ function BillingContent() {
                 return (
                   <div
                     key={p.id}
-                    className={`rounded-2xl border p-6 flex flex-col justify-between ${
+                    className={`rounded-2xl border p-6 flex flex-col justify-between card-interactive ${
                       isCurrent
-                        ? "border-primary bg-primary-subtle shadow-card ring-2 ring-primary/15"
+                        ? "border-[#1B4332] bg-[#EFF5E8] shadow-card ring-2 ring-[#1B4332]/15"
                         : "border-line bg-surface hover:shadow-card-hover"
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">
-                        <h3 className="text-lg font-semibold text-fg">Gói {p.name}</h3>
+                        <h3 className="text-lg font-extrabold text-fg">Gói {p.name}</h3>
                         {isCurrent ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-primary text-white text-[11px] font-bold shadow-xs">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-[#1B4332] text-white text-[11px] font-bold shadow-xs">
                             Đang dùng
                           </span>
                         ) : p.isTrial ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-line text-muted text-[11px] font-semibold border border-line">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold border border-slate-200">
                             Dùng thử
                           </span>
                         ) : null}
                       </div>
 
                       <div className="mt-3.5 pb-3.5 border-b border-line">
-                        <span className="text-2xl sm:text-3xl font-semibold text-fg">{formatMoney(p.price)}</span>
+                        <span className="text-2xl sm:text-3xl font-extrabold text-fg">{formatMoney(p.price)}</span>
                         <span className="ml-1 text-xs text-muted font-semibold">/ {p.durationDays} ngày</span>
                       </div>
 
                       <ul className="mt-4 flex flex-col gap-2.5 text-xs sm:text-sm text-fg">
-                        <li className="flex items-center gap-2 font-bold text-primary">
-                          <Check className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
+                        <li className="flex items-center gap-2 font-bold text-[#1B4332]">
+                          <Check className="w-4 h-4 text-[#1B4332] shrink-0" aria-hidden="true" />
                           <span>{p.monthlyQuota} hợp đồng gửi ký mỗi tháng</span>
                         </li>
                         <li className="flex items-center gap-2 text-muted">
-                          <Check className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+                          <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
                           <span>Tối đa 5 bên ký mỗi hợp đồng</span>
                         </li>
                         <li className="flex items-center gap-2 text-muted">
-                          <Check className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+                          <Check className="w-4 h-4 text-emerald-600 shrink-0" aria-hidden="true" />
                           <span>Chuẩn chữ ký số PAdES & OTP email</span>
                         </li>
                       </ul>
@@ -321,7 +321,7 @@ function BillingContent() {
                     <Button
                       className="mt-6 w-full"
                       variant={isCurrent ? "accent" : "secondary"}
-
+                      glow={isCurrent}
                       disabled={p.isTrial}
                       onClick={() => openCheckout(p)}
                     >
@@ -469,7 +469,7 @@ function BillingContent() {
 
               {/* Status & Countdown Pill */}
               <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-selected border border-primary/15 text-xs text-primary font-medium text-center">
-                <span className="w-2 h-2 rounded-full bg-success shrink-0" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping shrink-0" />
                 <span className="truncate">Tự động đối soát · còn {countdown}</span>
               </div>
             </div>
@@ -508,7 +508,7 @@ function BillingContent() {
                   <div
                     key={row.label}
                     className={`flex items-center justify-between gap-2 px-3 py-2 text-xs sm:text-xs ${
-                      row.highlight ? "bg-warning/5 font-semibold" : ""
+                      row.highlight ? "bg-amber-500/5 font-semibold" : ""
                     }`}
                   >
                     <dt className="text-muted font-medium shrink-0">{row.label}</dt>

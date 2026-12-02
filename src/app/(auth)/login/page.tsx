@@ -147,13 +147,13 @@ function LoginForm() {
   return (
     <div>
       <div className="mb-7">
-        <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-muted">
+        <p className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#2E3B33]">
           01 / Đăng nhập
         </p>
-        <h1 className="mt-2 text-3xl font-semibold text-fg">
+        <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">
           Chào mừng trở lại.
         </h1>
-        <p className="mt-1.5 text-sm text-muted">
+        <p className="mt-1.5 text-sm text-[#2E3B33]">
           Đăng nhập để quản lý và ký kết hợp đồng của bạn.
         </p>
       </div>
@@ -161,9 +161,9 @@ function LoginForm() {
       {errorMessage && (
         <div
           role="alert"
-          className="mb-5 p-3.5 rounded-lg border border-danger-border bg-danger-subtle text-sm text-danger-hover flex items-start gap-2.5"
+          className="mb-5 p-3.5 rounded-lg border border-rose-200 bg-rose-50 text-sm text-rose-800 flex items-start gap-2.5"
         >
-          <CircleAlert className="w-4 h-4 mt-0.5 shrink-0 text-danger" aria-hidden="true" />
+          <CircleAlert className="w-4 h-4 mt-0.5 shrink-0 text-rose-600" aria-hidden="true" />
           <div className="flex-1 min-w-0">
             <p className="font-medium leading-snug">{errorMessage}</p>
             {isUnverified && (
@@ -188,7 +188,7 @@ function LoginForm() {
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div>
-          <label htmlFor="login-email" className="block text-xs font-semibold text-fg mb-1.5">
+          <label htmlFor="login-email" className="block text-xs font-semibold text-slate-800 mb-1.5">
             Email
           </label>
           <input
@@ -199,12 +199,12 @@ function LoginForm() {
             placeholder="ten@doanhnghiep.vn"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full h-11 rounded-lg border border-line-strong bg-white px-3.5 text-sm text-fg placeholder:text-muted transition-all focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+            className="w-full h-11 rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-[#1A2922] placeholder:text-[#2E3B33] transition-all focus:outline-none focus:border-[#1B4332] focus:ring-2 focus:ring-[#1B4332]/15"
           />
         </div>
 
         <div>
-          <label htmlFor="login-password" className="block text-xs font-semibold text-fg mb-1.5">
+          <label htmlFor="login-password" className="block text-xs font-semibold text-slate-800 mb-1.5">
             Mật khẩu
           </label>
           <div className="relative">
@@ -216,12 +216,12 @@ function LoginForm() {
               placeholder="Nhập mật khẩu"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full h-11 rounded-lg border border-line-strong bg-white pl-3.5 pr-14 text-sm text-fg placeholder:text-muted transition-all focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15"
+              className="w-full h-11 rounded-lg border border-slate-300 bg-white pl-3.5 pr-14 text-sm text-[#1A2922] placeholder:text-[#2E3B33] transition-all focus:outline-none focus:border-[#1B4332] focus:ring-2 focus:ring-[#1B4332]/15"
             />
             <button
               type="button"
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute inset-y-0 right-0 px-3.5 text-xs font-semibold text-muted hover:text-fg transition-colors cursor-pointer"
+              className="absolute inset-y-0 right-0 px-3.5 text-xs font-semibold text-[#2E3B33] hover:text-slate-900 transition-colors cursor-pointer"
               aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
             >
               {showPassword ? "Ẩn" : "Hiện"}
@@ -230,7 +230,7 @@ function LoginForm() {
           <div className="mt-1.5 flex justify-end">
             <Link
               href="/forgot-password"
-              className="text-xs font-medium text-muted hover:text-fg underline underline-offset-4 transition-colors"
+              className="text-xs font-medium text-[#2E3B33] hover:text-slate-900 underline underline-offset-4 transition-colors"
             >
               Quên mật khẩu?
             </Link>
@@ -240,7 +240,7 @@ function LoginForm() {
         <button
           type="submit"
           disabled={isLoading}
-          className="mt-1 w-full h-11 rounded-lg bg-primary hover:bg-primary-hover disabled:opacity-60 text-white text-sm font-semibold px-4 flex items-center justify-between transition-colors cursor-pointer shadow-xs"
+          className="mt-1 w-full h-11 rounded-lg bg-[#1B4332] hover:bg-[#143326] disabled:opacity-60 text-white text-sm font-semibold px-4 flex items-center justify-between transition-colors cursor-pointer shadow-xs"
         >
           <span>{isLoading ? "Đang đăng nhập..." : "Đăng nhập"}</span>
           {isLoading ? (
@@ -252,18 +252,18 @@ function LoginForm() {
       </form>
 
       <div className="my-5 flex items-center gap-3">
-        <span className="h-px flex-1 bg-line" />
-        <span className="text-[11px] font-medium uppercase tracking-wider text-muted">hoặc</span>
-        <span className="h-px flex-1 bg-line" />
+        <span className="h-px flex-1 bg-slate-200" />
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[#2E3B33]">hoặc</span>
+        <span className="h-px flex-1 bg-slate-200" />
       </div>
 
       <GoogleSignIn onSuccess={goHome} />
 
-      <div className="mt-6 pt-5 border-t border-line text-center text-sm text-muted">
+      <div className="mt-6 pt-5 border-t border-slate-200 text-center text-sm text-[#2E3B33]">
         Chưa có tài khoản?{" "}
         <Link
           href={registerHref}
-          className="text-primary font-bold underline underline-offset-4 hover:text-primary-hover transition-colors"
+          className="text-[#1B4332] font-bold underline underline-offset-4 hover:text-[#143326] transition-colors"
         >
           Đăng ký
         </Link>

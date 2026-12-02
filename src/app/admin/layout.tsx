@@ -154,7 +154,8 @@ function AdminLayoutShell({
   return (
     <AppShell
       homeHref="/admin"
-      wordmarkSuffix="Quản trị"
+      wordmarkSuffix="Quản trị"
+      variant="sidebar"
       nav={nav}
       secondaryNav={[
         {
@@ -163,7 +164,7 @@ function AdminLayoutShell({
           icon: ArrowLeftRight,
         },
       ]}
-      account={
+      topbarRight={
         <UserMenu name={user?.fullName} email={user?.email} avatarUrl={user?.avatarUrl}>
           {(close) => (
             <>
@@ -186,7 +187,7 @@ function AdminLayoutShell({
               <button
                 type="button"
                 onClick={handleLogout}
-                className={`${menuItemClass} text-danger hover:bg-danger-subtle`}
+                className={`${menuItemClass} text-danger hover:bg-badge-declined-bg`}
               >
                 <LogOut className="w-4 h-4" aria-hidden="true" />
                 Đăng xuất

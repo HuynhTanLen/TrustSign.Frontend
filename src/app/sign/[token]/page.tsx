@@ -65,7 +65,7 @@ function CoordinateForm({ session, busy, onSubmit }: {
           <Button
             variant="success"
             size="lg"
-
+            glow
             disabled={problem !== null}
             isLoading={busy}
             onClick={() => onSubmit([{ ...person, fullName: person.fullName.trim(), email: person.email.trim(), title: person.title?.trim() || undefined }])}
@@ -150,7 +150,7 @@ function ResultScreen({ state, session }: { state: SigningState; session?: Signi
   > = {
     Signed: {
       icon: (
-        <div className="w-16 h-16 rounded-full bg-success-subtle text-success flex items-center justify-center ring-8 ring-success-subtle">
+        <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center ring-8 ring-emerald-50">
           <CheckCircle2 className="w-9 h-9 stroke-[2.5]" />
         </div>
       ),
@@ -164,7 +164,7 @@ function ResultScreen({ state, session }: { state: SigningState; session?: Signi
     },
     Declined: {
       icon: (
-        <div className="w-16 h-16 rounded-full bg-danger-subtle text-danger flex items-center justify-center ring-8 ring-danger-subtle">
+        <div className="w-16 h-16 rounded-full bg-red-100 text-red-600 flex items-center justify-center ring-8 ring-red-50">
           <CircleX className="w-9 h-9" />
         </div>
       ),
@@ -174,7 +174,7 @@ function ResultScreen({ state, session }: { state: SigningState; session?: Signi
     },
     NotYourTurn: {
       icon: (
-        <div className="w-16 h-16 rounded-full bg-warning-subtle text-warning flex items-center justify-center ring-8 ring-warning-subtle">
+        <div className="w-16 h-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center ring-8 ring-amber-50">
           <Clock className="w-9 h-9" />
         </div>
       ),
@@ -184,7 +184,7 @@ function ResultScreen({ state, session }: { state: SigningState; session?: Signi
     },
     Expired: {
       icon: (
-        <div className="w-16 h-16 rounded-full bg-line text-subtle flex items-center justify-center ring-8 ring-surface-alt">
+        <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center ring-8 ring-slate-50">
           <Lock className="w-9 h-9" />
         </div>
       ),
@@ -200,7 +200,7 @@ function ResultScreen({ state, session }: { state: SigningState; session?: Signi
         {c.icon}
         <h1 className="text-2xl font-bold text-fg mt-2">{c.title}</h1>
         {session && (
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-strip border border-line text-xs font-medium text-muted">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-strip border border-line text-xs font-medium text-slate-700">
             <span>{session.contractTitle}</span>
             <span className="font-mono text-muted">({session.contractCode})</span>
           </div>
@@ -339,7 +339,7 @@ function SignContent() {
                     <p className="text-sm text-fg">
                       Hệ thống gửi mã 6 chữ số tới <span className="font-semibold">{session.signerEmailMasked}</span> để xác nhận đúng người ký.
                     </p>
-                    <Button variant="accent" onClick={sendOtp} isLoading={busy}>
+                    <Button variant="accent" glow onClick={sendOtp} isLoading={busy}>
                       Gửi mã OTP
                     </Button>
                   </div>
@@ -363,7 +363,7 @@ function SignContent() {
                       <Button type="button" variant="secondary" onClick={sendOtp} disabled={busy}>
                         Gửi lại mã
                       </Button>
-                      <Button type="submit" variant="accent" isLoading={busy} disabled={otp.join("").length < OTP_LENGTH || otpLocked || secondsLeft === 0}>
+                      <Button type="submit" variant="accent" glow isLoading={busy} disabled={otp.join("").length < OTP_LENGTH || otpLocked || secondsLeft === 0}>
                         Xác nhận
                       </Button>
                     </div>
@@ -394,7 +394,7 @@ function SignContent() {
                     <iframe
                       src={`${session.documentUrl}#toolbar=0&navpanes=0`}
                       title="Tài liệu hợp đồng"
-                      className="w-full h-[620px] border-0 bg-fg/5"
+                      className="w-full h-[620px] border-0 bg-slate-900/5"
                     />
                   ) : (
                     <div className="p-8 text-sm text-muted text-center bg-page">
@@ -423,7 +423,7 @@ function SignContent() {
                             type="button"
                             onClick={() => setPadOpen(true)}
                             className={`w-full h-32 rounded-xl border-2 border-dashed flex flex-col items-center justify-center gap-1.5 cursor-pointer transition-all duration-200 hover:scale-[1.01] ${
-                              signature ? "border-primary bg-surface shadow-xs" : "border-primary bg-primary-subtle/50 hover:bg-primary-subtle hover:border-primary hover:shadow-md"
+                              signature ? "border-[#1B4332] bg-surface shadow-xs" : "border-blue-400 bg-[#EFF5E8]/50 hover:bg-[#EFF5E8] hover:border-blue-600 hover:shadow-md"
                             }`}
                           >
                             {signature ? (
@@ -431,15 +431,15 @@ function SignContent() {
                               <img src={signature} alt="Chữ ký của bạn" className="max-h-16" />
                             ) : (
                               <>
-                                <PenTool className="w-6 h-6 text-primary animate-pulse" aria-hidden="true" />
-                                <span className="text-sm font-bold text-primary">Bấm để ký vào đây</span>
+                                <PenTool className="w-6 h-6 text-[#1B4332] animate-pulse" aria-hidden="true" />
+                                <span className="text-sm font-bold text-[#1B4332]">Bấm để ký vào đây</span>
                               </>
                             )}
                             <span className="text-xs text-muted font-medium">{f.signerName}</span>
                           </button>
                         ) : (
                           <div className="h-32 rounded-xl border border-line bg-page flex flex-col items-center justify-center gap-1">
-                            <span className={`text-sm font-bold ${f.signed ? "text-success" : "text-muted"}`}>{f.signed ? "Đã ký" : "Chưa ký"}</span>
+                            <span className={`text-sm font-bold ${f.signed ? "text-emerald-600" : "text-muted"}`}>{f.signed ? "Đã ký" : "Chưa ký"}</span>
                             <span className="text-xs text-muted font-medium">{f.signerName}</span>
                           </div>
                         )}
@@ -452,7 +452,7 @@ function SignContent() {
                   <Button variant="secondary" onClick={() => setDeclining(true)} disabled={busy}>
                     Từ chối {verb}
                   </Button>
-                  <Button variant="success" size="lg" onClick={sign} disabled={!isApprover && !signature} isLoading={busy}>
+                  <Button variant="success" size="lg" glow onClick={sign} disabled={!isApprover && !signature} isLoading={busy}>
                     {isApprover ? "Duyệt hợp đồng" : "Ký hợp đồng"}
                   </Button>
                 </div>

@@ -65,8 +65,8 @@ function ResetPasswordContent() {
 
   if (!token) {
     return (
-      <div className="rounded-2xl border border-line bg-white shadow-xl overflow-hidden">
-        <header className="px-6 py-5 bg-surface-alt/90 border-b border-line flex items-center gap-3">
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+        <header className="px-6 py-5 bg-slate-50/90 border-b border-slate-200 flex items-center gap-3">
           <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-badge-declined-bg text-danger border border-danger/15">
             <CircleAlert className="w-4 h-4" aria-hidden="true" />
           </span>
@@ -89,8 +89,8 @@ function ResetPasswordContent() {
 
   if (isSuccess) {
     return (
-      <div className="rounded-2xl border border-line bg-white shadow-xl overflow-hidden">
-        <header className="px-6 py-5 bg-surface-alt/90 border-b border-line flex items-center gap-3">
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+        <header className="px-6 py-5 bg-slate-50/90 border-b border-slate-200 flex items-center gap-3">
           <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-badge-completed-bg text-success border border-success/15">
             <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
           </span>
@@ -114,8 +114,8 @@ function ResetPasswordContent() {
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-white shadow-xl overflow-hidden">
-      <header className="px-6 py-5 bg-surface-alt/90 border-b border-line flex items-center gap-3">
+    <div className="rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+      <header className="px-6 py-5 bg-slate-50/90 border-b border-slate-200 flex items-center gap-3">
         <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-selected text-primary border border-primary/10">
           <KeyRound className="w-4 h-4" aria-hidden="true" />
         </span>
