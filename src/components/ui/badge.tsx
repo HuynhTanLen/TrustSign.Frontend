@@ -3,7 +3,6 @@ import { cn } from "@/lib/cn";
 
 export type ContractStatus =
   | "Draft"
-  | "PendingApproval"
   | "Pending"
   | "Signing"
   | "Completed"
@@ -52,7 +51,6 @@ const sizes = {
 
 const contractBadges: Record<ContractStatus, { tone: BadgeTone; label: string }> = {
   Draft: { tone: "draft", label: "Nháp" },
-  PendingApproval: { tone: "trial", label: "Chờ duyệt" },
   Pending: { tone: "pending", label: "Chờ ký" },
   Signing: { tone: "signing", label: "Đang ký" },
   Completed: { tone: "completed", label: "Hoàn tất" },

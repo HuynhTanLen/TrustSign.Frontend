@@ -71,7 +71,6 @@ function shouldRedirectOnUnauthorized(pathname: string): boolean {
     !pathname.startsWith("/login") &&
     !pathname.startsWith("/register") &&
     !pathname.startsWith("/verify-email") &&
-    !pathname.startsWith("/invitations/") &&
     !pathname.startsWith("/pricing")
   );
 }

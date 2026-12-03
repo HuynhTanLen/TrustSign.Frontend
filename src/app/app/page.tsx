@@ -120,8 +120,27 @@ export default function DashboardPage() {
     return <ErrorState error={error} onRetry={reload} />;
   }
 
+  // Thiếu email người ký thì mọi lần gửi ký đều bị chặn (Contract.CompanySignerNotConfigured): báo ngay khi vào, không đợi tới bước gửi.
+  const missingCompanySigner = activeTenant && !activeTenant.representativeEmail && !activeTenant.signatoryEmail;
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {missingCompanySigner && (
+        <div
+          role="alert"
+          className="lg:col-span-12 flex flex-wrap items-center gap-3 p-4 rounded-sm bg-badge-pending-bg/90 border border-warning/30 text-sm text-badge-pending-fg"
+        >
+          <p className="flex-1 min-w-[240px]">
+            <strong>Chưa gửi ký được hợp đồng:</strong> doanh nghiệp chưa khai email của người đại diện hoặc người được ủy quyền
+            ký. Người ký Bên A phải trùng email này.
+          </p>
+          <Link href="/app/settings?tab=company">
+            <Button variant="primary" size="sm" className="rounded-sm">
+              Khai người ký
+            </Button>
+          </Link>
+        </div>
+      )}
       {/* ==========================================================
           LEFT RAIL (3/12): WORKSPACE IDENTITY, ACTIONS & QUOTA
           ========================================================== */}

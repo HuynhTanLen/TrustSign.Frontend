@@ -102,7 +102,7 @@ export function TenantForm({
   onSubmit,
 }: {
   tenant?: TenantDto;
-  account: { name: string; email: string; role: string };
+  account: { name: string; email: string };
   readOnly?: boolean;
   /** Các nút cuối form (nút submit phải có type="submit"). */
   actions?: React.ReactNode;
@@ -188,11 +188,10 @@ export function TenantForm({
 
       <Section
         title="Người quản lý tài khoản"
-        note="Người thao tác trên hệ thống: soạn, duyệt và gửi hợp đồng. Không nhất thiết là người ký."
+        note="Người thao tác trên hệ thống: soạn, gửi và theo dõi hợp đồng. Không nhất thiết là người ký."
       >
         <Input label="Họ và tên" value={account.name} disabled readOnly />
         <Input label="Email" value={account.email} disabled readOnly />
-        <Input label="Vai trò" value={account.role} disabled readOnly />
       </Section>
 
       {actions && <div className="flex items-center justify-end gap-3">{actions}</div>}

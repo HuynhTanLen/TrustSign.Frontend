@@ -17,8 +17,8 @@ import { Button } from "@/components/ui/button";
 const capabilities = [
   {
     num: "01",
-    title: "Đa doanh nghiệp & Phân quyền",
-    desc: "Một tài khoản quản trị nhiều không gian pháp nhân tách biệt, phân quyền Chủ sở hữu, Quản lý và Nhân viên.",
+    title: "Một đầu mối pháp lý",
+    desc: "Mỗi doanh nghiệp một tài khoản quản lý hợp đồng; lãnh đạo và đối tác ký qua email kèm mã OTP, không cần tạo tài khoản.",
   },
   {
     num: "02",

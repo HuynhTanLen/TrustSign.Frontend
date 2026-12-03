@@ -40,7 +40,6 @@ import {
 import { CONTRACT_LINE_CLASS, ContractCover } from "@/components/contract-cover";
 import { ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
-import { useWorkspace } from "@/lib/workspace-context";
 import { formatDateTime } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -133,8 +132,6 @@ export default function TemplatesPage() {
   const router = useRouter();
   const { toast } = useToast();
   const { data, error, isLoading, reload, mutate } = useApi("templates", templatesApi.list);
-  // Backend chỉ cho chủ doanh nghiệp và quản lý hợp đồng thêm, sửa, xóa mẫu; nhân viên xem và dùng.
-  const canManage = useWorkspace().currentRole !== "Employee";
 
   const [search, setSearch] = React.useState("");
   const [expandedVarIds, setExpandedVarIds] = React.useState<Record<string, boolean>>({});
@@ -371,8 +368,7 @@ export default function TemplatesPage() {
         title="Thư viện & Thiết kế Mẫu hợp đồng"
         description={`Tham khảo ${REFERENCE_TEMPLATES.length} mẫu hợp đồng xây dựng hoặc tự thêm mục thông tin — hệ thống tự động dàn trang chuẩn pháp lý A4 mà không cần dùng ký tự {}`}
         actions={
-          canManage ? (
-            <Button
+          <Button
               variant="primary"
               leftIcon={<FilePenLine className="w-4 h-4" aria-hidden="true" />}
               onClick={() => {
@@ -381,7 +377,6 @@ export default function TemplatesPage() {
             >
               Thiết kế mẫu mới
             </Button>
-          ) : undefined
         }
       />
 
@@ -394,7 +389,6 @@ export default function TemplatesPage() {
             { id: "builder", label: editingId ? "Đang sửa mẫu" : "Trình thiết kế mẫu" },
           ] as const
         )
-          .filter((tab) => canManage || tab.id !== "builder")
           .map((tab) => (
             <button
               key={tab.id}
@@ -464,16 +458,14 @@ export default function TemplatesPage() {
                   >
                     Dùng ngay
                   </Button>
-                  {canManage && (
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      className="text-xs"
-                      onClick={() => loadBlueprintToBuilder(bp)}
-                    >
-                      Tùy chỉnh
-                    </Button>
-                  )}
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    className="text-xs"
+                    onClick={() => loadBlueprintToBuilder(bp)}
+                  >
+                    Tùy chỉnh
+                  </Button>
                 </div>
               </div>
             ))}
@@ -521,11 +513,7 @@ export default function TemplatesPage() {
                   ? "Không có mẫu khớp từ khóa"
                   : "Chưa có mẫu riêng nào trong danh sách doanh nghiệp"
               }
-              description={
-                canManage
-                  ? `Bấm 'Tùy chỉnh' ở một trong ${REFERENCE_TEMPLATES.length} mẫu trong kho mẫu xây dựng rồi lưu lại thành mẫu của doanh nghiệp.`
-                  : "Chủ doanh nghiệp hoặc quản lý hợp đồng là người lưu mẫu. Bạn vẫn soạn được hợp đồng từ kho mẫu xây dựng."
-              }
+              description={`Bấm 'Tùy chỉnh' ở một trong ${REFERENCE_TEMPLATES.length} mẫu trong kho mẫu xây dựng rồi lưu lại thành mẫu của doanh nghiệp.`}
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -590,29 +578,27 @@ export default function TemplatesPage() {
                           Soạn hợp đồng
                         </Button>
                       </Link>
-                      {canManage && (
-                        <>
-                          <Button
-                            type="button"
-                            variant="secondary"
-                            size="sm"
-                            aria-label={`Sửa mẫu ${t.name}`}
-                            disabled={isLoadingEdit}
-                            onClick={() => handleEdit(t)}
-                          >
-                            <Pencil className="w-3.5 h-3.5" />
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            aria-label={`Xóa mẫu ${t.name}`}
-                            onClick={() => setDeleteTarget(t)}
-                          >
-                            <Trash2 className="w-3.5 h-3.5 text-danger" />
-                          </Button>
-                        </>
-                      )}
+                      <>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          aria-label={`Sửa mẫu ${t.name}`}
+                          disabled={isLoadingEdit}
+                          onClick={() => handleEdit(t)}
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          aria-label={`Xóa mẫu ${t.name}`}
+                          onClick={() => setDeleteTarget(t)}
+                        >
+                          <Trash2 className="w-3.5 h-3.5 text-danger" />
+                        </Button>
+                      </>
                     </div>
                   </div>
                 );

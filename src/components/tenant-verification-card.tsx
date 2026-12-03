@@ -107,9 +107,6 @@ export function TenantVerificationCard({
           </div>
         )}
 
-        {!isOwner && status !== "Verified" && (
-          <p className="text-muted">Chỉ Chủ doanh nghiệp mới nộp được hồ sơ xác thực.</p>
-        )}
       </div>
     </Card>
   );

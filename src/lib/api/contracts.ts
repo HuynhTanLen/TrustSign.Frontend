@@ -65,6 +65,8 @@ export interface ContractDetail extends ContractListItem {
   events: ContractEvent[];
   /** Short-lived URL of the current PDF, if one exists. */
   documentUrl: string | null;
+  /** Giá trị hợp đồng (đồng) khai lúc gửi ký. */
+  contractValue?: number | null;
 }
 
 export interface ContractListQuery {
@@ -196,26 +198,12 @@ export const contractsApi = {
     });
   },
 
-  /** Nhân viên trình hợp đồng Nháp cho chủ doanh nghiệp hoặc quản lý hợp đồng duyệt. */
-  submit(id: string): Promise<void> {
-    if (USE_MOCK) return mockResponse(undefined);
-    return apiFetch<void>(`/api/contracts/${encodeURIComponent(id)}/submit`, { method: "POST" });
-  },
-
-  /** Người duyệt trả hợp đồng đang chờ duyệt về Nháp kèm lý do. */
-  returnForRevision(id: string, reason: string): Promise<void> {
-    if (USE_MOCK) return mockResponse(undefined);
-    return apiFetch<void>(`/api/contracts/${encodeURIComponent(id)}/return`, {
-      method: "POST",
-      body: JSON.stringify({ reason }),
-    });
-  },
-
-  send(id: string, dueAt: string): Promise<void> {
+  /** contractValue: giá trị hợp đồng (đồng), bắt buộc khi doanh nghiệp có quy tắc duyệt theo ngưỡng. */
+  send(id: string, dueAt: string, contractValue?: number | null): Promise<void> {
     if (USE_MOCK) return mockResponse(undefined);
     return apiFetch<void>(`/api/contracts/${encodeURIComponent(id)}/send`, {
       method: "POST",
-      body: JSON.stringify({ dueAt }),
+      body: JSON.stringify({ dueAt, contractValue: contractValue ?? null }),
     });
   },
 };

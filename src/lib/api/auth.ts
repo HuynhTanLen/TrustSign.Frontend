@@ -1,10 +1,11 @@
 import { apiFetch, setAccessToken } from "@/lib/api";
 import { clearAllAutosaves } from "@/lib/contract-autosave";
+import type { TenantRole } from "@/lib/api/tenants";
 
 export interface UserTenantDto {
   id: string;
   name: string;
-  role: "TenantOwner" | "ContractManager" | "Employee";
+  role: TenantRole;
 }
 
 export interface UserDto {

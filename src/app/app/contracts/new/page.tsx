@@ -900,8 +900,7 @@ export default function NewContractPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
-  const { user, activeTenantId, currentRole } = useWorkspace();
-  const needsApproval = currentRole === "Employee";
+  const { user, activeTenantId } = useWorkspace();
   const templates = useApi("templates", templatesApi.list);
   const tenants = useApi("tenants:mine", tenantsApi.mine);
   const currentTenantApi = useApi("tenants:current", tenantsApi.getCurrent);
@@ -970,6 +969,7 @@ export default function NewContractPage() {
     d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
     return d.toISOString().slice(0, 16);
   });
+  const [contractValue, setContractValue] = React.useState("");
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   const [isSending, setIsSending] = React.useState(false);
   const [isSavingDraft, setIsSavingDraft] = React.useState(false);
@@ -1513,8 +1513,26 @@ export default function NewContractPage() {
   // shortcut: chỉ giao diện chặn lệch số người ký với số ô liên danh; backend ký ẩn người thừa. Chặn ở API khi cần.
   const consortiumRowsValid =
     signatureCells === 0 || (signingRows.length === signatureCells && signingRows.every((s) => s.role === "Signer"));
+  // Quy tắc duyệt theo giá trị của doanh nghiệp: đạt ngưỡng thì người duyệt phải đứng trước người ký Bên A (backend kiểm lại).
+  const approvalThreshold = currentTenant?.approvalThreshold ?? null;
+  const amount = contractValue ? Number(digitsOf(contractValue)) : null;
+  const missingApprovers =
+    approvalThreshold !== null && amount !== null && amount >= approvalThreshold
+      ? (currentTenant?.approvers ?? []).filter(
+          (a) => !signers.some((s) => s.role === "Approver" && s.email.trim().toLowerCase() === a.email.toLowerCase()),
+        )
+      : [];
+  const addRuleApprovers = () => {
+    setSigners((prev) => [
+      ...missingApprovers.map((a) => ({ fullName: a.fullName, email: a.email, title: a.title, role: "Approver" as const, phone: "", ...defaultBoxForOrder(0, 2) })),
+      ...prev,
+    ]);
+    setCreatedDraftId(null);
+  };
+
   const step2Valid =
     consortiumRowsValid &&
+    (approvalThreshold === null || amount !== null) &&
     signers.length > 0 &&
     hasSignerRole &&
     signers.every((s) => {
@@ -1574,6 +1592,7 @@ export default function NewContractPage() {
       }
       return next;
     });
+    setContractValue((v) => v || values["gia_tri_hop_dong"] || "");
     setStep(1);
   };
 
@@ -1792,13 +1811,8 @@ export default function NewContractPage() {
     setIsSending(true);
     try {
       const contractId = await ensureDraftAndSigners();
-      if (needsApproval) {
-        await contractsApi.submit(contractId);
-        toast("Đã trình hợp đồng cho chủ doanh nghiệp hoặc quản lý duyệt.", "success");
-      } else {
-        await contractsApi.send(contractId, new Date(dueAt).toISOString());
-        toast("Đã gửi email mời ký tới người đầu tiên trong danh sách.", "success");
-      }
+      await contractsApi.send(contractId, new Date(dueAt).toISOString(), amount);
+      toast("Đã gửi email mời ký tới người đầu tiên trong danh sách.", "success");
       router.push(`/app/contracts/${contractId}`);
     } catch (err) {
       setConfirmOpen(false);
@@ -1822,7 +1836,7 @@ export default function NewContractPage() {
             : "Gói dịch vụ đã hết hạn. Hợp đồng đã được lưu ở trạng thái Nháp.",
         );
       } else {
-        toast(err instanceof ApiError ? err.message : needsApproval ? "Không trình duyệt được hợp đồng." : "Không gửi được hợp đồng.", "error");
+        toast(err instanceof ApiError ? err.message : "Không gửi được hợp đồng.", "error");
       }
     } finally {
       setIsSending(false);
@@ -2636,7 +2650,7 @@ export default function NewContractPage() {
           </div>
         </div>
       )}
-      {!needsApproval && currentTenant && currentTenant.verificationStatus !== "Verified" && (
+      {currentTenant && currentTenant.verificationStatus !== "Verified" && (
         <p role="status" className="rounded-md border border-line bg-badge-pending-bg px-4 py-3 text-sm text-badge-pending-fg">
           Doanh nghiệp chưa được xác thực nên bạn soạn và lưu nháp được nhưng chưa gửi ký được.{" "}
           <Link href="/app/settings?tab=company" className="font-semibold underline">
@@ -3194,7 +3208,7 @@ export default function NewContractPage() {
                 })}
               </ol>
 
-              <div className="max-w-xs">
+              <div className="grid gap-4 sm:grid-cols-2 max-w-xl">
                 <Input
                   label="Hạn hoàn tất ký"
                   type="datetime-local"
@@ -3203,7 +3217,31 @@ export default function NewContractPage() {
                   onChange={(e) => setDueAt(e.target.value)}
                   helperText="Mặc định 7 ngày tới."
                 />
+                <Input
+                  label="Giá trị hợp đồng (đồng)"
+                  inputMode="numeric"
+                  required={approvalThreshold !== null}
+                  value={contractValue}
+                  onChange={(e) => setContractValue(formatDigitsToVnCurrency(e.target.value))}
+                  placeholder="VD: 100.000.000"
+                  helperText={
+                    approvalThreshold !== null
+                      ? `Từ ${formatDigitsToVnCurrency(String(approvalThreshold))} đồng phải qua người duyệt của doanh nghiệp.`
+                      : "Không bắt buộc."
+                  }
+                />
               </div>
+              {missingApprovers.length > 0 && (
+                <div role="alert" className="flex flex-wrap items-center gap-3 p-3 rounded-sm bg-badge-pending-bg/90 border border-warning/30 text-sm text-badge-pending-fg">
+                  <p className="flex-1 min-w-[240px]">
+                    Hợp đồng đạt ngưỡng duyệt. Cần thêm người duyệt trước người ký Bên A:{" "}
+                    <strong>{missingApprovers.map((a) => `${a.fullName} (${a.title || a.email})`).join(", ")}</strong>.
+                  </p>
+                  <Button variant="primary" size="sm" className="rounded-sm" onClick={addRuleApprovers}>
+                    Thêm người duyệt
+                  </Button>
+                </div>
+              )}
               <div className="flex justify-between pt-2 border-t border-line">
                 {resumeDraftId ? (
                   <span />
@@ -3613,7 +3651,7 @@ export default function NewContractPage() {
                     disabled={isSavingDraft}
                   >
                     <Send className="w-4 h-4" aria-hidden="true" />
-                    {needsApproval ? "Trình duyệt" : "Duyệt và gửi ký"}
+                    Duyệt và gửi ký
                   </Button>
                 </div>
               </div>
@@ -3627,28 +3665,20 @@ export default function NewContractPage() {
       <Dialog
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        title={needsApproval ? "Trình hợp đồng để duyệt" : "Duyệt và gửi ký"}
+        title="Duyệt và gửi ký"
         footer={
           <>
             <Button variant="secondary" onClick={() => setConfirmOpen(false)} disabled={isSending}>
               Hủy
             </Button>
             <Button variant="primary" onClick={handleSend} isLoading={isSending}>
-              {needsApproval ? "Trình duyệt" : "Duyệt và gửi ký"}
+              Duyệt và gửi ký
             </Button>
           </>
         }
       >
         <p className="text-sm text-fg leading-relaxed">
-          {needsApproval ? (
-            <>
-              Hợp đồng <span className="font-semibold">{title}</span> sẽ chuyển sang <strong>Chờ duyệt</strong>. Chủ doanh nghiệp hoặc quản lý hợp đồng chọn hạn ký rồi gửi đi; trong lúc chờ, bạn không sửa được người nhận và ô ký.
-            </>
-          ) : (
-            <>
-              Hệ thống sẽ khóa nội dung hợp đồng <span className="font-semibold">{title}</span> bằng mã băm SHA-256, trừ <strong>01 lượt hợp đồng</strong> trong hạn mức gói cước, và gửi <strong>Email xác nhận ký kèm OTP</strong> đến người đầu tiên (<strong>{signers[0]?.email}</strong>). Người sau nhận email khi tới lượt.
-            </>
-          )}
+          Hệ thống sẽ khóa nội dung hợp đồng <span className="font-semibold">{title}</span> bằng mã băm SHA-256, trừ <strong>01 lượt hợp đồng</strong> trong hạn mức gói cước, và gửi <strong>Email xác nhận ký kèm OTP</strong> đến người đầu tiên (<strong>{signers[0]?.email}</strong>). Người sau nhận email khi tới lượt.
         </p>
       </Dialog>
 

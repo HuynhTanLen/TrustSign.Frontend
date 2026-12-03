@@ -142,7 +142,7 @@ export const adminApi = {
         lockedAt: null,
         subscription: null,
         members: [],
-        contractCounts: { Draft: 0, PendingApproval: 0, Pending: 0, Signing: 0, Completed: 0, Declined: 0, Cancelled: 0, Expired: 0 },
+        contractCounts: { Draft: 0, Pending: 0, Signing: 0, Completed: 0, Declined: 0, Cancelled: 0, Expired: 0 },
         history: [],
       });
     }

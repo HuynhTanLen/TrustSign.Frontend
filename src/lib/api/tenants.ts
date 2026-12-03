@@ -1,7 +1,8 @@
 import { apiFetch, setAccessToken } from "@/lib/api";
 import { AuthResponse, UserDto } from "@/lib/api/auth";
 
-export type TenantRole = "TenantOwner" | "ContractManager" | "Employee";
+/** Mỗi doanh nghiệp chỉ có một tài khoản; lãnh đạo ký qua email + OTP, không cần tài khoản. */
+export type TenantRole = "TenantOwner";
 
 export interface TenantDto {
   id: string;
@@ -25,6 +26,16 @@ export interface TenantDto {
   phone?: string | null;
   verificationStatus: TenantVerificationStatus;
   verificationRejectReason?: string | null;
+  /** Ngưỡng giá trị (đồng) từ đó hợp đồng phải qua người duyệt; null là không có quy tắc. */
+  approvalThreshold?: number | null;
+  approvers?: TenantApprover[];
+}
+
+/** Người duyệt bắt buộc khi hợp đồng đạt ngưỡng (trưởng phòng, pháp chế...): duyệt qua email + OTP, không cần tài khoản. */
+export interface TenantApprover {
+  fullName: string;
+  title: string;
+  email: string;
 }
 
 /** Xác thực pháp nhân: chưa nộp → chờ duyệt → đã xác thực, hoặc bị từ chối và được nộp lại. */
@@ -79,22 +90,6 @@ export interface UpdateTenantRequest {
   signatoryAuthorization?: string | null;
 }
 
-export interface TenantMemberDto {
-  userId: string;
-  fullName: string;
-  email: string;
-  role: TenantRole;
-  joinedAt: string;
-}
-
-export interface TenantInvitationDto {
-  id: string;
-  email: string;
-  role: TenantRole;
-  createdAt: string;
-  expiresAt: string;
-}
-
 export const tenantsApi = {
   async create(data: CreateTenantRequest): Promise<TenantSessionResponse> {
     const res = await apiFetch<TenantSessionResponse>("/api/tenants", {
@@ -116,7 +111,7 @@ export const tenantsApi = {
     return apiFetch<TenantDto>("/api/tenants/current");
   },
 
-  /** Cập nhật thông tin doanh nghiệp (chỉ Chủ doanh nghiệp) */
+  /** Cập nhật thông tin doanh nghiệp (chỉ tài khoản quản lý) */
   async updateCurrent(data: UpdateTenantRequest): Promise<TenantDto> {
     return apiFetch<TenantDto>("/api/tenants/current", {
       method: "PATCH",
@@ -124,62 +119,25 @@ export const tenantsApi = {
     });
   },
 
-  /** Chủ doanh nghiệp nộp giấy đăng ký kinh doanh (PDF/JPEG/PNG, tối đa 5 MB) để xác thực pháp nhân. */
+  /** Tài khoản quản lý nộp giấy đăng ký kinh doanh (PDF/JPEG/PNG, tối đa 5 MB) để xác thực pháp nhân. */
   async submitVerification(license: File): Promise<TenantDto> {
     const body = new FormData();
     body.append("license", license, license.name);
     return apiFetch<TenantDto>("/api/tenants/current/verification", { method: "POST", body });
   },
 
+  /** Đặt quy tắc duyệt theo giá trị hợp đồng; threshold null là tắt quy tắc. */
+  async setApprovalRule(threshold: number | null, approvers: TenantApprover[]): Promise<TenantDto> {
+    return apiFetch<TenantDto>("/api/tenants/current/approval-rule", {
+      method: "PUT",
+      body: JSON.stringify({ threshold, approvers }),
+    });
+  },
+
   async switchTenant(tenantId: string): Promise<AuthResponse> {
     const res = await apiFetch<AuthResponse>(`/api/tenants/${tenantId}/switch`, {
       method: "POST",
     });
-    if (res.accessToken) {
-      setAccessToken(res.accessToken);
-    }
-    return res;
-  },
-
-  async getMembers(): Promise<TenantMemberDto[]> {
-    return apiFetch<TenantMemberDto[]>("/api/tenants/current/members");
-  },
-
-  async changeMemberRole(userId: string, role: TenantRole): Promise<TenantMemberDto> {
-    return apiFetch<TenantMemberDto>(`/api/tenants/current/members/${userId}`, {
-      method: "PATCH",
-      body: JSON.stringify({ role }),
-    });
-  },
-
-  async removeMember(userId: string): Promise<void> {
-    return apiFetch<void>(`/api/tenants/current/members/${userId}`, {
-      method: "DELETE",
-    });
-  },
-
-  async inviteMember(email: string, role: TenantRole): Promise<TenantInvitationDto> {
-    return apiFetch<TenantInvitationDto>("/api/tenants/current/invitations", {
-      method: "POST",
-      body: JSON.stringify({ email, role }),
-    });
-  },
-
-  async getPendingInvitations(): Promise<TenantInvitationDto[]> {
-    return apiFetch<TenantInvitationDto[]>("/api/tenants/current/invitations");
-  },
-
-  async revokeInvitation(invitationId: string): Promise<void> {
-    return apiFetch<void>(`/api/tenants/current/invitations/${invitationId}`, {
-      method: "DELETE",
-    });
-  },
-
-  async acceptInvitation(token: string): Promise<TenantSessionResponse> {
-    const res = await apiFetch<TenantSessionResponse>(
-      `/api/invitations/${encodeURIComponent(token)}/accept`,
-      { method: "POST" },
-    );
     if (res.accessToken) {
       setAccessToken(res.accessToken);
     }

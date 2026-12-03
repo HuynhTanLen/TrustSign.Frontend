@@ -10,8 +10,6 @@ import {
   X,
 } from "lucide-react";
 import { contractsApi } from "@/lib/api/contracts";
-import { tenantsApi } from "@/lib/api/tenants";
-import { useWorkspace } from "@/lib/workspace-context";
 import { useApi } from "@/lib/use-api";
 import { formatDateTime } from "@/lib/format";
 import { Badge, type ContractStatus } from "@/components/ui/badge";
@@ -26,7 +24,6 @@ import { Tabs } from "@/components/ui/tabs";
 
 const FILTER_TABS: { id: string; label: string; status: ContractStatus | "" }[] = [
   { id: "all", label: "Tất cả", status: "" },
-  { id: "approval", label: "Chờ duyệt", status: "PendingApproval" },
   { id: "pending", label: "Chờ ký", status: "Pending" },
   { id: "signing", label: "Đang ký", status: "Signing" },
   { id: "completed", label: "Đã hoàn tất", status: "Completed" },
@@ -44,14 +41,6 @@ export default function ContractsListPage() {
   const statusParam = (searchParams.get("status") ?? "") as ContractStatus | "";
   const [draftSearch, setDraftSearch] = React.useState(query);
 
-  // Tab "Chờ duyệt" chỉ có nghĩa khi doanh nghiệp có Nhân viên (hợp đồng của Nhân viên cần duyệt).
-  const { currentRole } = useWorkspace();
-  const { data: members } = useApi(`members-for-approval:${currentRole}`, () =>
-    currentRole === "TenantOwner" ? tenantsApi.getMembers() : Promise.resolve(null),
-  );
-  const showApproval =
-    statusParam === "PendingApproval" || currentRole !== "TenantOwner" || Boolean(members?.some((m) => m.role === "Employee"));
-  const tabs = FILTER_TABS.filter((t) => t.id !== "approval" || showApproval);
 
   const {
     data,
@@ -106,7 +95,7 @@ export default function ContractsListPage() {
       {/* THANH TABS LỌC NHANH TRẠNG THÁI */}
       <div className="bg-surface border border-line rounded-xl px-4 py-1 shadow-xs overflow-x-auto">
         <Tabs
-          tabs={tabs.map((t) => ({
+          tabs={FILTER_TABS.map((t) => ({
             id: t.id,
             label: t.label,
           }))}
