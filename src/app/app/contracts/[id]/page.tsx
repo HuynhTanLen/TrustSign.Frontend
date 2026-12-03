@@ -27,7 +27,7 @@ import { ROOT_CA_URL } from "@/lib/api/admin";
 import { ApiError } from "@/lib/api";
 import { USE_MOCK } from "@/lib/mock";
 import { useApi } from "@/lib/use-api";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatMoney } from "@/lib/format";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -101,6 +101,9 @@ export default function ContractDetailPage() {
     return d.toISOString().slice(0, 16);
   });
 
+  // Chỉ giữ chữ số; bắt buộc khi doanh nghiệp có quy tắc duyệt theo ngưỡng (backend báo lỗi nếu thiếu).
+  const [contractValue, setContractValue] = React.useState("");
+
   const handleCancel = async () => {
     setIsCancelling(true);
     try {
@@ -115,14 +118,20 @@ export default function ContractDetailPage() {
     }
   };
 
+  const [openedAt] = React.useState(() => Date.now());
+  const savedDueAt =
+    contract?.dueAt && new Date(contract.dueAt).getTime() > openedAt ? contract.dueAt : null;
+
   const handleSendDraft = async () => {
-    if (!dueAt || new Date(dueAt).getTime() <= Date.now()) {
+    // Hạn ký đã chọn khi soạn thì dùng luôn, chỉ hỏi lại khi chưa có hoặc đã quá hạn.
+    const due = savedDueAt ?? dueAt;
+    if (!due || new Date(due).getTime() <= Date.now()) {
       toast("Hạn ký phải sau thời điểm hiện tại.", "error");
       return;
     }
     setIsSending(true);
     try {
-      await contractsApi.send(id, new Date(dueAt).toISOString());
+      await contractsApi.send(id, new Date(due).toISOString(), contractValue ? Number(contractValue) : null);
       setConfirmSend(false);
       toast("Đã gửi hợp đồng đi ký thành công.", "success");
       reload();
@@ -206,9 +215,8 @@ export default function ContractDetailPage() {
     );
   }
 
-  const canCancel =
-    contract.status === "Draft" || contract.status === "Pending" || contract.status === "Signing";
-  const canSend = contract.status === "Draft" && contract.signers.length > 0;
+  const canCancel = contract.status === "Draft" || contract.status === "Pending" || contract.status === "Signing";
+  const isReady = contract.status === "Draft" && contract.signers.length > 0;
   const currentSigner = contract.signers.find((s) => s.status === "Current");
 
   const handleRemind = async () => {
@@ -262,18 +270,26 @@ export default function ContractDetailPage() {
                 "Chưa phát hành gửi ký"
               )}
             </span>
+            {contract.contractValue != null && (
+              <>
+                <span>·</span>
+                <span>
+                  Giá trị: <strong className="text-fg font-medium">{formatMoney(contract.contractValue)}</strong>
+                </span>
+              </>
+            )}
           </span>
         }
         actions={
           <div className="flex items-center gap-2.5">
             {contract.status === "Draft" && (
               <Link href={`/app/contracts/new?draft=${encodeURIComponent(contract.id)}`}>
-                <Button variant={canSend ? "secondary" : "primary"} leftIcon={<PencilLine className="w-4 h-4" />}>
-                  {canSend ? "Sửa người nhận" : "Tiếp tục soạn"}
+                <Button variant={isReady ? "secondary" : "primary"} leftIcon={<PencilLine className="w-4 h-4" />}>
+                  {isReady ? "Sửa người nhận" : "Tiếp tục soạn"}
                 </Button>
               </Link>
             )}
-            {canSend && (
+            {isReady && (
               <Button
                 variant="primary"
                 leftIcon={<Send className="w-4 h-4" />}
@@ -709,13 +725,27 @@ export default function ContractDetailPage() {
               Thao tác này sẽ trừ <strong>01 lượt</strong> hợp đồng trong gói thuê bao doanh nghiệp của bạn.
             </span>
           </div>
+          {savedDueAt ? (
+            <p className="text-sm text-fg">
+              Hạn ký: <strong className="font-semibold">{formatDateTime(savedDueAt)}</strong>
+            </p>
+          ) : (
+            <Input
+              label="Hạn ký hợp đồng"
+              type="datetime-local"
+              required
+              value={dueAt}
+              onChange={(e) => setDueAt(e.target.value)}
+              helperText="Sau thời gian này, các bên chưa ký sẽ không thể truy cập link để ký tên."
+            />
+          )}
           <Input
-            label="Hạn ký hợp đồng"
-            type="datetime-local"
-            required
-            value={dueAt}
-            onChange={(e) => setDueAt(e.target.value)}
-            helperText="Sau thời gian này, các bên chưa ký sẽ không thể truy cập link để ký tên."
+            label="Giá trị hợp đồng (đồng)"
+            inputMode="numeric"
+            value={contractValue ? Number(contractValue).toLocaleString("vi-VN") : ""}
+            onChange={(e) => setContractValue(e.target.value.replace(/\D/g, "").slice(0, 15))}
+            placeholder="VD: 100.000.000"
+            helperText="Bắt buộc nếu doanh nghiệp đặt quy tắc duyệt theo giá trị."
           />
         </div>
       </Dialog>

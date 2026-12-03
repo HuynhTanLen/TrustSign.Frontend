@@ -107,14 +107,14 @@ export function AdminTenantVerification({ tenant, onChanged }: { tenant: AdminTe
         }
       >
         <p className="text-sm text-fg">
-          <strong>{tenant.name}</strong> sẽ được gửi hợp đồng đi ký và hiện dấu &quot;Đã xác thực&quot; với người ký. Chủ doanh nghiệp nhận email thông báo.
+          <strong>{tenant.name}</strong> sẽ được gửi hợp đồng đi ký và hiện dấu &quot;Đã xác thực&quot; với người ký. Người quản lý tài khoản nhận email thông báo.
         </p>
       </Dialog>
 
       <ReasonDialog
         open={rejecting}
         title="Từ chối hồ sơ xác thực"
-        message={`Chủ doanh nghiệp ${tenant.name} sẽ nhận lý do qua email và nộp lại được.`}
+        message={`Người quản lý tài khoản của ${tenant.name} sẽ nhận lý do qua email và nộp lại được.`}
         confirmLabel="Từ chối"
         onClose={() => setRejecting(false)}
         onConfirm={async (reason) => {

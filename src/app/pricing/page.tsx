@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const STANDARD_PERKS = [
   "Quản lý đa doanh nghiệp và phân quyền vai trò (RBAC)",
-  "Ký tuần tự đa bên tối đa 5 người ký mỗi hợp đồng",
+  "Ký tuần tự đa bên tối đa 6 người ký mỗi hợp đồng",
   "Xác thực mã OTP 6 số qua email người ký",
   "Đóng dấu chữ ký số PAdES và nhật ký chuỗi băm",
   "Thanh toán chuyển khoản VietQR tự động qua SePay",

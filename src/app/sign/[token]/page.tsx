@@ -225,6 +225,7 @@ function SignContent() {
   const [drawn, setDrawn] = React.useState<string | null>(null);
   const [signature, setSignature] = React.useState<string | null>(null);
   const [declining, setDeclining] = React.useState(false);
+  const [agreed, setAgreed] = React.useState(false);
   const [finalState, setFinalState] = React.useState<SigningState | null>(null);
   const idempotencyKey = React.useRef<string | null>(null);
   const secondsLeft = useSecondsLeft(otpSentUntil);
@@ -262,11 +263,11 @@ function SignContent() {
   };
 
   const sign = async () => {
-    if (!signature && !isApprover) return;
+    if ((!signature && !isApprover) || !agreed) return;
     idempotencyKey.current ??= crypto.randomUUID();
     setBusy(true);
     try {
-      await signingApi.sign(token, signature, idempotencyKey.current);
+      await signingApi.sign(token, signature, idempotencyKey.current, agreed);
       setFinalState("Signed");
     } catch (err) {
       setBusy(false);
@@ -448,11 +449,21 @@ function SignContent() {
                   </ul>
                 </Card>
 
+                <label className="flex items-start gap-2.5 text-sm text-fg cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 accent-[#1B4332]"
+                    checked={agreed}
+                    onChange={(e) => setAgreed(e.target.checked)}
+                  />
+                  <span>Tôi đã đọc toàn bộ hợp đồng và đồng ý {verb}.</span>
+                </label>
+
                 <div className="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-2">
                   <Button variant="secondary" onClick={() => setDeclining(true)} disabled={busy}>
                     Từ chối {verb}
                   </Button>
-                  <Button variant="success" size="lg" glow onClick={sign} disabled={!isApprover && !signature} isLoading={busy}>
+                  <Button variant="success" size="lg" glow onClick={sign} disabled={!agreed || (!isApprover && !signature)} isLoading={busy}>
                     {isApprover ? "Duyệt hợp đồng" : "Ký hợp đồng"}
                   </Button>
                 </div>
@@ -499,7 +510,13 @@ function SignContent() {
         confirmLabel={`Từ chối ${verb}`}
         onClose={() => setDeclining(false)}
         onConfirm={async (reason) => {
-          await signingApi.decline(token, reason);
+          try {
+            await signingApi.decline(token, reason);
+          } catch (err) {
+            // Phiên OTP hết hạn sau 30 phút: phải báo cho người nhận, nếu không nút bấm như không có tác dụng.
+            toast(err instanceof ApiError ? err.message : "Không từ chối được. Thử lại.", "error");
+            return;
+          }
           setDeclining(false);
           setFinalState("Declined");
         }}

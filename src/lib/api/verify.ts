@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api";
 import { USE_MOCK, mockResponse } from "@/lib/mock";
 import { mockDb } from "@/lib/mock/data";
+import type { ContractStatus } from "@/components/ui/badge";
 
 // Planned endpoints (FE-08): GET /api/verify/{contractCode}, POST /api/verify/file (multipart). Public.
 
@@ -31,6 +32,14 @@ export interface VerifyResult {
   contractTitle: string | null;
   signatures: VerifiedSignature[];
   events: VerifiedEvent[];
+  /** "FileHash": file không có chữ ký số, chỉ trùng mã băm bản đã lưu. */
+  matchedBy?: "Signature" | "FileHash" | "Code" | null;
+  /** File được lưu thêm sau chữ ký cuối nhưng nội dung trang không đổi. */
+  changedAfterSigning?: boolean;
+  /** Hiện trạng trong hệ thống, có thể mới hơn file đang kiểm. */
+  contractStatus?: ContractStatus | null;
+  signedCount?: number;
+  signerCount?: number;
 }
 
 const notFound = (code: string | null): VerifyResult => ({

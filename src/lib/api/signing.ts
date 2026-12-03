@@ -69,11 +69,12 @@ export const signingApi = {
     });
   },
 
-  sign(token: string, signaturePng: string | null, idempotencyKey: string): Promise<void> {
+  /** `agreed`: người ký đã đánh dấu "đã đọc và đồng ý"; máy chủ từ chối nếu thiếu. */
+  sign(token: string, signaturePng: string | null, idempotencyKey: string, agreed: boolean): Promise<void> {
     if (USE_MOCK) return mockResponse(undefined, 800);
     return apiFetch<void>(`/api/signing/${encodeURIComponent(token)}/sign`, {
       method: "POST",
-      body: JSON.stringify({ signaturePng, idempotencyKey }),
+      body: JSON.stringify({ signaturePng, idempotencyKey, agreed }),
     });
   },
 

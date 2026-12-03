@@ -174,7 +174,7 @@ export default function AdminTenantsPage() {
                 ),
               },
               { key: "tax", header: "Mã số thuế", render: (t) => <span className="font-mono text-xs text-muted">{t.taxCode ?? "—"}</span> },
-              { key: "owner", header: "Chủ doanh nghiệp", render: (t) => t.ownerEmail },
+              { key: "owner", header: "Tài khoản quản lý", render: (t) => t.ownerEmail },
               { key: "plan", header: "Gói", render: (t) =>
                   t.planName && t.subscriptionStatus ? (
                     <span className="inline-flex items-center gap-2">Gói {t.planName} <Badge subscriptionStatus={t.subscriptionStatus} /></span>

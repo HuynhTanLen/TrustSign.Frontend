@@ -44,21 +44,21 @@ interface Shot {
 
 function Stepper({ current }: { current: number }) {
   return (
-    <ol className="grid grid-cols-5 gap-2 rounded-md border border-line bg-surface p-3">
+    <ol className="grid grid-cols-5 gap-1.5 sm:gap-2 rounded-md border border-line bg-surface p-2 sm:p-3">
       {STEPS.map((label, i) => {
         const done = i < current;
         const active = i === current;
         return (
-          <li key={label} className="flex items-center gap-2 min-w-0" aria-current={active ? "step" : undefined}>
+          <li key={label} className="flex items-center justify-center md:justify-start gap-2 min-w-0" aria-current={active ? "step" : undefined}>
             <span
               className={cn(
-                "flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold",
+                "flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-full border-2 text-xs sm:text-sm font-semibold",
                 done && "border-success bg-success text-white",
                 active && "border-primary bg-primary text-white",
                 !done && !active && "border-line-strong text-muted",
               )}
             >
-              {done ? <Check className="h-4 w-4" aria-hidden="true" /> : i}
+              {done ? <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" /> : i}
             </span>
             <span className="hidden md:flex flex-col min-w-0">
               <span className={cn("truncate text-sm font-semibold", active ? "text-primary" : "text-fg")}>{label}</span>
@@ -122,7 +122,12 @@ function CameraCapture({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative aspect-video overflow-hidden rounded-md bg-fg">
+      <div
+        className={cn(
+          "relative w-full overflow-hidden rounded-md bg-fg sm:aspect-video sm:max-h-none",
+          shape === "face" ? "aspect-[3/4] max-h-[54dvh]" : "aspect-[4/3] max-h-[48dvh]",
+        )}
+      >
         {cameraError ? (
           <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-white">{cameraError}</p>
         ) : (
@@ -139,7 +144,7 @@ function CameraCapture({
               <div
                 className={cn(
                   "border-[3px] border-dashed border-white/90 shadow-[0_0_0_9999px_rgba(15,23,42,0.45)]",
-                  shape === "face" ? "h-[78%] aspect-[3/4] rounded-[50%]" : "w-[72%] aspect-[85.6/54] rounded-lg",
+                  shape === "face" ? "h-[78%] aspect-[3/4] rounded-[50%]" : "w-[88%] sm:w-[72%] aspect-[85.6/54] rounded-lg",
                 )}
               />
             </div>
@@ -193,7 +198,7 @@ function CaptureStep({
       {shot ? (
         <div className="flex flex-col gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- ảnh blob cục bộ, không qua next/image */}
-          <img src={shot.preview} alt="Ảnh vừa chụp" className="max-h-80 w-full rounded-md bg-page object-contain" />
+          <img src={shot.preview} alt="Ảnh vừa chụp" className="max-h-[54dvh] sm:max-h-80 w-full rounded-md bg-page object-contain" />
           {busy && (
             <p className="flex items-center gap-2 text-sm text-muted" role="status">
               <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -489,8 +494,8 @@ export function EkycDialog({
   );
 
   return (
-    <Dialog open={open} onClose={close} title="Xác thực người dùng eKYC" size="xl" preventClose={busy} footer={footer}>
-      <div className="flex flex-col gap-5">
+    <Dialog open={open} onClose={close} title="Xác thực người dùng eKYC" size="xl" fullScreenOnMobile preventClose={busy} footer={footer}>
+      <div className="flex flex-col gap-4 sm:gap-5">
         <Stepper current={result ? 5 : step} />
 
         {step === 0 && <PrepareStep consent={consent} onConsent={setConsent} onUseOtherDevice={onUseOtherDevice} />}

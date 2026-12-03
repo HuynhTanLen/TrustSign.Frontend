@@ -4,7 +4,8 @@ import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { useWorkspace } from "@/lib/workspace-context";
 import { authApi, UserDto } from "@/lib/api/auth";
-import { tenantsApi, TenantDto } from "@/lib/api/tenants";
+import { tenantsApi, type CreateTenantRequest, type TenantApprover, type TenantDto } from "@/lib/api/tenants";
+import { TenantForm } from "@/components/tenant-form";
 import { ApiError } from "@/lib/api";
 import { useApi } from "@/lib/use-api";
 import { PageHeader } from "@/components/ui/page-header";
@@ -25,18 +26,16 @@ import {
   Briefcase,
   Building2,
   CircleAlert,
-  FileText,
+  ListChecks,
   KeyRound,
   Lock,
   Mail,
-  MapPin,
   Phone,
   ShieldCheck,
   User,
 } from "lucide-react";
 
 const VN_PHONE_REGEX = /^(0|\+84)\d{9}$/;
-const TAX_CODE_REGEX = /^\d{10}(-\d{3})?$/;
 
 function AvatarEditor({ user, refreshUser }: { user: UserDto; refreshUser: () => Promise<void> }) {
   const { toast } = useToast();
@@ -384,51 +383,13 @@ function CompanyForm({
   onUpdated: () => void;
 }) {
   const { toast } = useToast();
-  const [companyName, setCompanyName] = React.useState(tenant.name || "");
-  const [taxCode, setTaxCode] = React.useState(tenant.taxCode || "");
-  const [taxCodeError, setTaxCodeError] = React.useState<string | null>(null);
-  const [address, setAddress] = React.useState(tenant.address || "");
-  const [contactEmail, setContactEmail] = React.useState(tenant.contactEmail || "");
-  const [companyPhone, setCompanyPhone] = React.useState(tenant.phone || "");
-  const [repName, setRepName] = React.useState(tenant.representativeName || "");
-  const [repTitle, setRepTitle] = React.useState(tenant.representativeTitle || "");
+  const { user } = useWorkspace();
   const [isSaving, setIsSaving] = React.useState(false);
 
-  const handleTaxCodeChange = (val: string) => {
-    setTaxCode(val);
-    const trimmed = val.trim();
-    if (trimmed && !TAX_CODE_REGEX.test(trimmed)) {
-      setTaxCodeError("Mã số thuế không đúng định dạng (10 số hoặc 13 số dạng 1234567890-123)");
-    } else {
-      setTaxCodeError(null);
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmedName = companyName.trim();
-    if (!trimmedName || trimmedName.length > 200) {
-      toast("Tên doanh nghiệp là bắt buộc và tối đa 200 ký tự", "error");
-      return;
-    }
-
-    const trimmedTaxCode = taxCode.trim();
-    if (trimmedTaxCode && !TAX_CODE_REGEX.test(trimmedTaxCode)) {
-      setTaxCodeError("Mã số thuế không đúng định dạng (10 số hoặc 13 số dạng 1234567890-123)");
-      return;
-    }
-
+  const handleSubmit = async (data: CreateTenantRequest) => {
     setIsSaving(true);
     try {
-      await tenantsApi.updateCurrent({
-        name: trimmedName,
-        taxCode: trimmedTaxCode || undefined,
-        address: address.trim() || undefined,
-        contactEmail: contactEmail.trim() || undefined,
-        phone: companyPhone.trim() || undefined,
-        representativeName: repName.trim() || undefined,
-        representativeTitle: repTitle.trim() || undefined,
-      });
+      await tenantsApi.updateCurrent(data);
       onUpdated();
       toast("Đã cập nhật thông tin doanh nghiệp thành công", "success");
     } catch (err) {
@@ -439,102 +400,99 @@ function CompanyForm({
   };
 
   return (
-    <Card
-      title="Thông tin pháp nhân doanh nghiệp"
-      description="Thông tin doanh nghiệp sẽ được dùng để tự động điền phần Bên A khi tạo hợp đồng."
-      icon={Building2}
-      actions={
-        <Badge tone={isOwner ? "completed" : "draft"}>
-          {isOwner ? "Chủ doanh nghiệp" : "Chế độ chỉ xem"}
-        </Badge>
-      }
-      bodyClassName="p-6"
-    >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {!isOwner && (
-          <div className="p-3.5 rounded-lg border border-line bg-page text-sm text-muted flex items-start gap-2.5">
-            <Building2 className="w-4 h-4 text-primary mt-0.5 shrink-0" aria-hidden="true" />
-            <span>
-              Chỉ Chủ doanh nghiệp (TenantOwner) mới có quyền chỉnh sửa thông tin pháp nhân. Các thành viên khác chỉ có quyền xem.
-            </span>
-          </div>
-        )}
-
-        <Input
-          label="Tên doanh nghiệp / Đơn vị"
-          required
-          maxLength={200}
-          value={companyName}
-          onChange={(e) => setCompanyName(e.target.value)}
-          disabled={!isOwner}
-          leftIcon={<Building2 className="w-4 h-4" aria-hidden="true" />}
-        />
-
-        <Input
-          label="Mã số thuế"
-          value={taxCode}
-          onChange={(e) => handleTaxCodeChange(e.target.value)}
-          disabled={!isOwner}
-          leftIcon={<FileText className="w-4 h-4" aria-hidden="true" />}
-          error={taxCodeError || undefined}
-          helperText={!taxCodeError ? "Định dạng 10 số hoặc 13 số (ví dụ: 0101234567 hoặc 0101234567-001)" : undefined}
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input
-            label="Người đại diện pháp luật"
-            value={repName}
-            disabled
-            placeholder="Chưa đồng bộ eKYC"
-            leftIcon={<User className="w-4 h-4" aria-hidden="true" />}
-            helperText="Tự động đồng bộ từ CCCD đã xác minh (eKYC) của Chủ doanh nghiệp."
-          />
-
-          <Input
-            label="Chức vụ người đại diện"
-            value={repTitle}
-            onChange={(e) => setRepTitle(e.target.value)}
-            disabled={!isOwner}
-            placeholder="Giám đốc / Tổng giám đốc"
-            leftIcon={<Briefcase className="w-4 h-4" aria-hidden="true" />}
-            helperText="Ví dụ: Giám đốc, Tổng giám đốc, Chủ tịch HĐQT"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Input
-            label="Số điện thoại doanh nghiệp"
-            value={companyPhone}
-            onChange={(e) => setCompanyPhone(e.target.value)}
-            disabled={!isOwner}
-            placeholder="0241234567 hoặc 0901234567"
-            leftIcon={<Phone className="w-4 h-4" aria-hidden="true" />}
-          />
-
-          <Input
-            label="Email liên hệ doanh nghiệp"
-            type="email"
-            value={contactEmail}
-            onChange={(e) => setContactEmail(e.target.value)}
-            disabled={!isOwner}
-            placeholder="lienhe@doanhnghiep.vn"
-            leftIcon={<Mail className="w-4 h-4" aria-hidden="true" />}
-          />
-        </div>
-
-        <Input
-          label="Địa chỉ trụ sở chính"
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          disabled={!isOwner}
-          placeholder="Tầng 5, Tòa nhà Landmark, Hà Nội"
-          leftIcon={<MapPin className="w-4 h-4" aria-hidden="true" />}
-        />
-
-        {isOwner && (
-          <div className="flex justify-end pt-3">
+    <div className="flex flex-col gap-4">
+      <TenantForm
+        tenant={tenant}
+        readOnly={!isOwner}
+        account={{ name: user?.fullName ?? "", email: user?.email ?? "" }}
+        onSubmit={handleSubmit}
+        actions={
+          isOwner && (
             <Button type="submit" variant="primary" isLoading={isSaving}>
               Lưu thông tin doanh nghiệp
+            </Button>
+          )
+        }
+      />
+    </div>
+  );
+}
+
+const MAX_APPROVERS = 3;
+
+/** Quy tắc duyệt theo giá trị: hợp đồng từ ngưỡng trở lên phải qua những người duyệt này trước người ký Bên A. */
+function ApprovalRuleCard({ tenant, isOwner, onChanged }: { tenant: TenantDto; isOwner: boolean; onChanged: () => void }) {
+  const { toast } = useToast();
+  const [threshold, setThreshold] = React.useState(tenant.approvalThreshold != null ? String(tenant.approvalThreshold) : "");
+  const [approvers, setApprovers] = React.useState<TenantApprover[]>(
+    tenant.approvers?.length ? tenant.approvers : [{ fullName: "", title: "", email: "" }],
+  );
+  const [isSaving, setIsSaving] = React.useState(false);
+
+  const update = (i: number, patch: Partial<TenantApprover>) =>
+    setApprovers((prev) => prev.map((a, j) => (j === i ? { ...a, ...patch } : a)));
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSaving(true);
+    try {
+      const filled = approvers.filter((a) => a.fullName.trim() || a.email.trim());
+      await tenantsApi.setApprovalRule(threshold ? Number(threshold) : null, threshold ? filled : []);
+      onChanged();
+      toast(threshold ? "Đã lưu quy tắc duyệt." : "Đã tắt quy tắc duyệt.", "success");
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : "Không lưu được quy tắc duyệt.", "error");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <Card
+      title="Quy tắc duyệt theo giá trị hợp đồng"
+      description="Hợp đồng có giá trị từ ngưỡng trở lên phải được những người dưới đây duyệt (qua email + OTP) trước khi người ký Bên A ký. Để trống ngưỡng là không áp dụng."
+      icon={ListChecks}
+      bodyClassName="p-6"
+    >
+      <form onSubmit={save} className="flex flex-col gap-4">
+        <div className="max-w-xs">
+          <Input
+            label="Ngưỡng giá trị (đồng)"
+            inputMode="numeric"
+            disabled={!isOwner}
+            value={threshold ? Number(threshold).toLocaleString("vi-VN") : ""}
+            onChange={(e) => setThreshold(e.target.value.replace(/\D/g, "").slice(0, 15))}
+            placeholder="VD: 100.000.000"
+          />
+        </div>
+        {threshold && (
+          <ol className="flex flex-col gap-3">
+            {approvers.map((a, i) => (
+              <li key={i} className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] items-end">
+                <Input label={`Người duyệt ${i + 1}`} required disabled={!isOwner} value={a.fullName}
+                  onChange={(e) => update(i, { fullName: e.target.value })} placeholder="Họ và tên" />
+                <Input label="Chức vụ" disabled={!isOwner} value={a.title}
+                  onChange={(e) => update(i, { title: e.target.value })} placeholder="Trưởng phòng pháp chế" />
+                <Input label="Email" type="email" required disabled={!isOwner} value={a.email}
+                  onChange={(e) => update(i, { email: e.target.value })} placeholder="phapche@congty.vn" />
+                {isOwner && approvers.length > 1 && (
+                  <Button type="button" variant="secondary" size="sm" onClick={() => setApprovers((prev) => prev.filter((_, j) => j !== i))}>
+                    Xóa
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        {isOwner && (
+          <div className="flex flex-wrap gap-2">
+            {threshold && approvers.length < MAX_APPROVERS && (
+              <Button type="button" variant="secondary" onClick={() => setApprovers((prev) => [...prev, { fullName: "", title: "", email: "" }])}>
+                Thêm người duyệt
+              </Button>
+            )}
+            <Button type="submit" variant="primary" isLoading={isSaving}>
+              Lưu quy tắc duyệt
             </Button>
           </div>
         )}
@@ -572,6 +530,7 @@ function CompanyTab({
   return (
     <div className="flex flex-col gap-6">
       <CompanyForm key={tenant.id} tenant={tenant} isOwner={isOwner} onUpdated={handleUpdated} />
+      <ApprovalRuleCard key={`rule-${tenant.id}`} tenant={tenant} isOwner={isOwner} onChanged={reload} />
       <TenantVerificationCard tenant={tenant} isOwner={isOwner} onChanged={reload} />
     </div>
   );

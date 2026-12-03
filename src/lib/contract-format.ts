@@ -6,6 +6,8 @@ export interface TemplateFieldItem {
   key: string;
   label: string;
   section: FieldSection;
+  /** Số thứ tự Điều trong Phần 4 (1-based theo danh sách clauses) khi section === "transaction". */
+  article?: number;
 }
 
 export interface TemplateClauseItem {
@@ -32,8 +34,8 @@ export const VARIABLE_LABELS: Record<string, string> = {
   ten_ben_a: "Tên doanh nghiệp / Đơn vị (Bên A)",
   mst_ben_a: "Mã số thuế Bên A",
   cccd_ben_a: "Số CCCD Bên A",
-  dai_dien_ben_a: "Người đại diện theo pháp luật Bên A",
-  chuc_vu_ben_a: "Chức vụ người đại diện Bên A",
+  dai_dien_ben_a: "Người ký Bên A",
+  chuc_vu_ben_a: "Chức vụ người ký Bên A",
   dia_chi_ben_a: "Địa chỉ trụ sở Bên A",
   sdt_ben_a: "Số điện thoại Bên A",
   stk_ben_a: "Số tài khoản Bên A",
@@ -132,6 +134,10 @@ export const VARIABLE_LABELS: Record<string, string> = {
   co_cau_gia: "Cơ cấu giá theo từng phần việc",
   bao_hanh_thiet_bi: "Thời gian bảo hành thiết bị",
   gioi_han_trach_nhiem: "Giới hạn trách nhiệm bồi thường",
+  ten_goi_thau: "Số, tên gói thầu",
+  ten_lien_danh_ben_b: "Tên liên danh",
+  thoa_thuan_ben_b: "Thỏa thuận liên danh (số, ngày)",
+  phan_viec_ben_b: "Phần việc, tỷ lệ đảm nhận",
 };
 
 /** Chuyển nhãn tiếng Việt bất kỳ (VD: "Biển số xe") sang mã biến chuẩn "bien_so_xe" */
@@ -1130,6 +1136,217 @@ REFERENCE_TEMPLATES.splice(
   ...COMBINED_KINDS.map(combinedTemplate),
 );
 
+// ---- Khung chung của mọi hợp đồng: bìa, 4 phần, 21 điều ----
+
+/** Phụ lục và biên bản giữ bố cục ngắn; mọi văn bản còn lại là hợp đồng đủ bìa và 4 phần. */
+export function isContractDocument(name: string): boolean {
+  return !/^\s*(phụ lục|biên bản)/i.test(name);
+}
+
+/** Tên 21 điều của Điều kiện chung, theo mục lục mẫu hợp đồng người dùng cung cấp (Điều 20 bổ sung). */
+export const STANDARD_ARTICLES = [
+  "GIẢI THÍCH TỪ NGỮ",
+  "HỒ SƠ HỢP ĐỒNG VÀ THỨ TỰ ƯU TIÊN",
+  "SỬ DỤNG TÀI LIỆU, THÔNG TIN LIÊN QUAN ĐẾN HỢP ĐỒNG VÀ BẢN QUYỀN",
+  "TRAO ĐỔI THÔNG TIN",
+  "LUẬT ÁP DỤNG VÀ NGÔN NGỮ SỬ DỤNG TRONG HỢP ĐỒNG",
+  "NỘI DUNG, KHỐI LƯỢNG CÔNG VIỆC VÀ SẢN PHẨM CỦA HỢP ĐỒNG",
+  "YÊU CẦU VỀ CHẤT LƯỢNG, SỐ LƯỢNG SẢN PHẨM",
+  "THỜI GIAN VÀ TIẾN ĐỘ THỰC HIỆN HỢP ĐỒNG",
+  "GIÁ HỢP ĐỒNG, TẠM ỨNG, THANH TOÁN",
+  "NGHIỆM THU SẢN PHẨM",
+  "QUYỀN, NGHĨA VỤ VÀ TRÁCH NHIỆM CỦA BÊN NHẬN THẦU",
+  "QUYỀN, NGHĨA VỤ VÀ TRÁCH NHIỆM CỦA BÊN GIAO THẦU",
+  "GIẢI QUYẾT TRANH CHẤP, KHIẾU NẠI",
+  "RỦI RO, SỰ KIỆN BẤT KHẢ KHÁNG VÀ HOÀN CẢNH THAY ĐỔI CƠ BẢN",
+  "NHÀ THẦU PHỤ",
+  "NHÂN LỰC CỦA BÊN NHẬN THẦU",
+  "SỬA ĐỔI HỢP ĐỒNG",
+  "TẠM DỪNG VÀ CHẤM DỨT HỢP ĐỒNG",
+  "QUYẾT TOÁN VÀ THANH LÝ HỢP ĐỒNG",
+  "THƯỞNG, PHẠT VI PHẠM VÀ BỒI THƯỜNG THIỆT HẠI",
+  "ĐIỀU KHOẢN CHUNG",
+];
+
+/** Nội dung dùng khi mẫu chưa có điều khoản riêng cho một điều. Dòng bắt đầu bằng "> " là mục con. */
+const ARTICLE_DEFAULTS: string[][] = [
+  ["Bên giao thầu và Bên nhận thầu là các bên ghi tại Phần 1.", "Ngày là ngày dương lịch; ngày làm việc không gồm thứ Bảy, Chủ nhật, ngày lễ, tết."],
+  ["Hồ sơ hợp đồng gồm hợp đồng này, phụ lục và các tài liệu kèm theo.", "Khi có mâu thuẫn, trừ thỏa thuận khác, thông tin tại Điều kiện cụ thể được ưu tiên hơn Điều kiện chung."],
+  ["Mỗi bên chỉ sử dụng tài liệu, thông tin của bên kia cho việc thực hiện hợp đồng và giữ bí mật các tài liệu, thông tin đó.", "Bên cung cấp tài liệu bảo đảm không xâm phạm quyền sở hữu trí tuệ của bên thứ ba."],
+  ["Mọi đề nghị, yêu cầu, chấp thuận phải bằng văn bản giấy hoặc thông điệp dữ liệu.", "Thông báo gửi đến địa chỉ ghi tại Phần 1 và có hiệu lực khi bên nhận nhận được; bên thay đổi thông tin phải báo trước cho bên kia."],
+  ["Hợp đồng chịu sự điều chỉnh của pháp luật Việt Nam.", "Ngôn ngữ sử dụng trong hợp đồng là tiếng Việt."],
+  ["Nội dung, khối lượng công việc và sản phẩm theo Điều kiện cụ thể."],
+  ["Sản phẩm bàn giao đúng số lượng, chất lượng theo Điều kiện cụ thể và quy chuẩn, tiêu chuẩn áp dụng.", "Bên nhận thầu sửa chữa sai sót do lỗi của mình bằng chi phí của mình."],
+  ["Thời gian và tiến độ thực hiện theo Điều kiện cụ thể.", "Thời gian được điều chỉnh khi chậm trễ do Bên giao thầu hoặc có sự kiện bất khả kháng."],
+  ["Giá hợp đồng, tạm ứng và thanh toán theo Điều kiện cụ thể."],
+  ["Hai bên nghiệm thu sản phẩm bằng biên bản; sản phẩm không đạt phải được sửa chữa và nghiệm thu lại.", "Việc nghiệm thu không miễn trách nhiệm của Bên nhận thầu đối với sai sót do mình gây ra."],
+  ["Bên nhận thầu được yêu cầu thanh toán đúng hạn và được cung cấp điều kiện thực hiện công việc.", "Bên nhận thầu thực hiện công việc đúng chất lượng, tiến độ đã thỏa thuận."],
+  ["Bên giao thầu được kiểm tra việc thực hiện công việc và từ chối nghiệm thu sản phẩm không đạt.", "Bên giao thầu cung cấp thông tin, điều kiện cần thiết và thanh toán đúng hạn."],
+  ["Tranh chấp được giải quyết trước hết bằng thương lượng, hòa giải; không thành thì đưa ra Tòa án hoặc trọng tài theo thỏa thuận."],
+  ["Bên gặp sự kiện bất khả kháng thông báo cho bên kia và được miễn trách nhiệm đối với phần nghĩa vụ bị ảnh hưởng, trừ nghĩa vụ thanh toán tiền."],
+  ["Việc sử dụng nhà thầu phụ phải được Bên giao thầu chấp thuận bằng văn bản; Bên nhận thầu chịu trách nhiệm về phần việc của nhà thầu phụ."],
+  ["Bên nhận thầu bố trí nhân lực đủ năng lực, chứng chỉ phù hợp công việc.", "Bên giao thầu được yêu cầu thay người không đáp ứng yêu cầu; Bên nhận thầu cử người thay thế."],
+  ["Mọi sửa đổi hợp đồng phải được hai bên thống nhất bằng phụ lục trước khi thực hiện."],
+  ["Việc tạm dừng, chấm dứt hợp đồng phải được thông báo bằng văn bản, nêu rõ lý do và căn cứ."],
+  ["Sau khi sản phẩm được nghiệm thu, hai bên quyết toán và thanh lý hợp đồng bằng văn bản."],
+  ["Bên vi phạm chịu phạt theo thỏa thuận tại Điều kiện cụ thể và bồi thường thiệt hại thực tế."],
+  ["Hai bên cam kết thực hiện đúng hợp đồng.", "Phụ lục là bộ phận không tách rời của hợp đồng."],
+];
+
+/** Điều khoản của từng mẫu thuộc điều số mấy trong khung chung. Thiếu tên nào thì báo lỗi ngay khi nạp. */
+const ARTICLE_OF: Record<number, string[]> = {
+  1: ["GIẢI THÍCH TỪ NGỮ"],
+  2: ["HỒ SƠ HỢP ĐỒNG VÀ THỨ TỰ ƯU TIÊN"],
+  3: ["QUY ĐỊNH CHUNG", "QUYỀN ĐỐI VỚI HỒ SƠ THIẾT KẾ"],
+  4: ["THÔNG BÁO"],
+  5: ["LUẬT VÀ NGÔN NGỮ"],
+  6: [
+    "NỘI DUNG VÀ KHỐI LƯỢNG CÔNG VIỆC", "ĐỐI TƯỢNG HỢP ĐỒNG", "ĐỐI TƯỢNG VÀ QUAN HỆ VỚI HỢP ĐỒNG THẦU CHÍNH",
+    "ĐỐI TƯỢNG VÀ YÊU CẦU THIẾT KẾ", "ĐỐI TƯỢNG VÀ NỘI DUNG GIÁM SÁT", "PHẠM VI CÔNG VIỆC", "HÀNG HÓA VÀ CHẤT LƯỢNG",
+  ],
+  7: [
+    "CHẤT LƯỢNG VÀ NGHIỆM THU", "CHẤT LƯỢNG, TIẾN ĐỘ VÀ NGHIỆM THU", "YÊU CẦU ĐỐI VỚI CÔNG VIỆC VÀ SẢN PHẨM",
+    "BẢO HÀNH", "BẢO HIỂM VÀ BẢO HÀNH", "BẢO HIỂM", "TRÁCH NHIỆM ĐỐI VỚI SAI SÓT", "TRÁCH NHIỆM VỀ KHUYẾT TẬT",
+  ],
+  8: ["THỜI GIAN VÀ TIẾN ĐỘ", "TIẾN ĐỘ VÀ THANH TOÁN"],
+  9: [
+    "GIÁ HỢP ĐỒNG, TẠM ỨNG VÀ THANH TOÁN", "GIÁ, TẠM ỨNG, THANH TOÁN VÀ QUYẾT TOÁN", "GIÁ, TẠM ỨNG VÀ THANH TOÁN",
+    "GIÁ VÀ THANH TOÁN", "THANH TOÁN", "BẢO ĐẢM THỰC HIỆN VÀ BẢO LÃNH TẠM ỨNG", "BẢO LÃNH THỰC HIỆN HỢP ĐỒNG VÀ TẠM ỨNG",
+  ],
+  10: [
+    "CHẤT LƯỢNG, NGHIỆM THU VÀ BÀN GIAO", "THỬ NGHIỆM VÀ CHẠY THỬ KHI HOÀN THÀNH", "NGHIỆM THU CỦA BÊN A",
+    "BÀN GIAO, NGHIỆM THU VÀ CHỈNH SỬA", "GIAO NHẬN VÀ KIỂM TRA",
+  ],
+  11: [
+    "QUYỀN VÀ NGHĨA VỤ CỦA BÊN B", "QUYỀN VÀ TRÁCH NHIỆM CỦA BÊN B", "QUYỀN VÀ NGHĨA VỤ CỦA CÁC BÊN", "TRÁCH NHIỆM CỦA CÁC BÊN",
+    "TÍNH ĐỘC LẬP VÀ TRÁCH NHIỆM", "AN TOÀN LAO ĐỘNG, BẢO VỆ MÔI TRƯỜNG VÀ PHÒNG CHÁY CHỮA CHÁY",
+    "AN TOÀN LAO ĐỘNG, PHÒNG CHÁY VÀ VỆ SINH MÔI TRƯỜNG", "ĐIỆN, NƯỚC VÀ AN NINH CÔNG TRƯỜNG",
+  ],
+  12: [
+    "QUYỀN VÀ NGHĨA VỤ CỦA BÊN A", "QUYỀN VÀ TRÁCH NHIỆM CỦA BÊN A", "TƯ VẤN QUẢN LÝ DỰ ÁN (NẾU CÓ)",
+    "TƯ VẤN GIÁM SÁT THI CÔNG (NẾU CÓ)", "TƯ VẤN CỦA BÊN A (NẾU CÓ)",
+  ],
+  13: ["KHIẾU NẠI VÀ GIẢI QUYẾT TRANH CHẤP", "GIẢI QUYẾT TRANH CHẤP"],
+  14: ["RỦI RO, BẤT KHẢ KHÁNG VÀ HOÀN CẢNH THAY ĐỔI CƠ BẢN", "SỰ KIỆN BẤT KHẢ KHÁNG", "CHUYỂN QUYỀN SỞ HỮU VÀ RỦI RO"],
+  15: ["NHÀ THẦU PHỤ"],
+  16: ["NHÂN SỰ VÀ BÁO CÁO"],
+  17: ["SỬA ĐỔI HỢP ĐỒNG", "THAY ĐỔI, PHÁT SINH VÀ SỬA ĐỔI HỢP ĐỒNG"],
+  18: ["TẠM DỪNG HỢP ĐỒNG", "CHẤM DỨT HỢP ĐỒNG", "TẠM DỪNG VÀ CHẤM DỨT HỢP ĐỒNG", "TẠM DỪNG VÀ CHẤM DỨT BỞI BÊN A", "TẠM DỪNG VÀ CHẤM DỨT BỞI BÊN B"],
+  19: ["QUYẾT TOÁN VÀ THANH LÝ"],
+  20: [
+    "THƯỞNG VÀ PHẠT VI PHẠM", "THƯỞNG, PHẠT, BỒI THƯỜNG VÀ GIỚI HẠN TRÁCH NHIỆM", "PHẠT VI PHẠM VÀ BỒI THƯỜNG THIỆT HẠI",
+    "SỰ KIỆN BỒI THƯỜNG",
+  ],
+  21: ["HIỆU LỰC HỢP ĐỒNG", "ĐIỀU KHOẢN CHUNG", "GIAO KẾT ĐIỆN TỬ VÀ HIỆU LỰC"],
+};
+
+/** Ô cần điền nằm ở điều nào của Điều kiện cụ thể; ô người dùng tự thêm vào Điều 6. */
+const FIELD_ARTICLE: Record<string, number> = {
+  thong_so_ky_thuat: 7, chi_tieu_cong_nang: 7, bao_hanh_cong_trinh: 7, bao_hanh_thiet_bi: 7, thoi_gian_bao_hanh: 7,
+  ngay_hieu_luc: 8, thoi_han_hop_dong: 8, dia_diem_ban_giao: 8,
+  loai_gia_hop_dong: 9, gia_tri_hop_dong: 9, co_cau_gia: 9, bao_dam_thuc_hien: 9, ty_le_tam_ung: 9, cac_dot_thanh_toan: 9,
+  so_ngay_thanh_toan: 9, ty_le_giu_lai_bao_hanh: 9, phuong_thuc_thanh_toan: 9,
+  so_ngay_phe_duyet: 10,
+  dao_tao_chuyen_giao: 11,
+  giai_quyet_tranh_chap: 13,
+  nha_thau_phu: 15,
+  nhan_su_giam_sat: 16,
+  muc_thuong: 20, muc_phat_vi_pham: 20, gioi_han_trach_nhiem: 20,
+  dia_diem_giao_ket: 21,
+};
+const articleOfField = (key: string) => FIELD_ARTICLE[key] ?? 6;
+
+const sentenceCase = (title: string) =>
+  (title.charAt(0) + title.slice(1).toLowerCase()).replace(/bên ([ab])(?![\p{L}])/gu, (_, side: string) => `Bên ${side.toUpperCase()}`);
+
+/** Câu chữ cũ trỏ tới "Mục I, II, III" đổi sang tên phần mới. */
+const toPartWording = (line: string) => line.replace(/Mục I, Mục II/g, "Phần 1").replace(/Mục III/g, "Điều kiện cụ thể");
+
+/** Gom điều khoản của một mẫu vào khung 21 điều; điều gom từ nhiều nguồn thì mỗi nguồn thành một khoản có mục con. */
+function toStandardClauses(templateId: string, clauses: TemplateClauseItem[]): TemplateClauseItem[] {
+  const buckets: { title: string; lines: string[] }[][] = STANDARD_ARTICLES.map(() => []);
+  for (const clause of clauses) {
+    const title = clause.title.replace(/^ĐIỀU\s+\d+\.\s*/i, "");
+    const slot = Object.entries(ARTICLE_OF).find(([, titles]) => titles.includes(title))?.[0];
+    if (!slot) throw new Error(`${templateId}: chưa xếp điều "${title}" vào khung chung`);
+    buckets[Number(slot) - 1].push({ title, lines: clause.body.split("\n").map(toPartWording) });
+  }
+  return numbered(
+    STANDARD_ARTICLES.map((title, i): [string, string[]] => {
+      const sources = buckets[i];
+      if (sources.length === 0) return [title, ARTICLE_DEFAULTS[i]];
+      if (sources.length === 1) return [title, sources[0].lines];
+      return [title, sources.flatMap((s) => [sentenceCase(s.title), ...s.lines.map((line) => `> ${line}`)])];
+    }),
+  );
+}
+
+function toStandardContract(t: ContractBlueprint): ContractBlueprint {
+  if (!isContractDocument(t.name)) return t;
+  const transaction = t.fields.filter((f) => f.section === "transaction");
+  const set = (key: string, label: string) => {
+    const found = transaction.findIndex((f) => f.key === key);
+    const field: TemplateFieldItem = { key, label, section: "transaction" };
+    if (found >= 0) transaction[found] = field;
+    else transaction.unshift(field);
+  };
+  // Nhà ở riêng lẻ và mua bán vật tư không đấu thầu nên không có tên gói thầu.
+  if (t.id !== "xd-nha-o" && t.id !== "xd-vat-lieu") {
+    set("ten_cong_trinh", "Tên dự án, công trình (kèm mã định danh nếu có)");
+    set("ten_goi_thau", "Số, tên gói thầu");
+  }
+  set("dia_diem_giao_ket", "Địa danh ký hợp đồng (ghi trên bìa)");
+  transaction.sort((a, b) => articleOfField(a.key) - articleOfField(b.key));
+  return {
+    ...t,
+    fields: [...t.fields.filter((f) => f.section !== "transaction"), ...transaction],
+    clauses: toStandardClauses(t.id, t.clauses),
+  };
+}
+
+REFERENCE_TEMPLATES.splice(0, REFERENCE_TEMPLATES.length, ...REFERENCE_TEMPLATES.map(toStandardContract));
+
+// ---- Liên danh bên nhận thầu ----
+
+export const MAX_CONSORTIUM_MEMBERS = 10;
+
+/** Chỉ bên nhận thầu mới có thể là liên danh (không áp dụng cho chủ nhà hay bên mua). */
+export const canBeConsortium = (partyBTitle: string) => /NHẬN THẦU|NHÀ THẦU|TƯ VẤN/i.test(partyBTitle);
+
+const CONSORTIUM_HEAD: [string, string][] = [
+  ["ten_lien_danh_ben_b", "Tên liên danh"],
+  ["thoa_thuan_ben_b", "Thỏa thuận liên danh (số, ngày)"],
+];
+const SHARE_KEY = "phan_viec_ben_b";
+
+/** Số thứ tự thành viên của một ô Bên B: 1 là thành viên đứng đầu. */
+export const memberOfKey = (key: string) => Number(key.match(/_ben_b(\d+)$/)?.[1] ?? 1);
+
+export const isConsortiumKey = (key: string) =>
+  key === SHARE_KEY || CONSORTIUM_HEAD.some(([k]) => k === key) || /_ben_b\d+$/.test(key);
+
+export function consortiumSize(fields: TemplateFieldItem[]): number {
+  if (!fields.some((f) => f.key === CONSORTIUM_HEAD[0][0])) return 0;
+  return Math.max(...fields.filter((f) => f.section === "partyB").map((f) => memberOfKey(f.key)));
+}
+
+/** Các ô phải thêm vào mẫu để bên nhận thầu thành liên danh gồm `size` công ty (thành viên 2 trở đi ghi như thành viên đứng đầu). */
+export function consortiumFields(fields: TemplateFieldItem[], size: number): TemplateFieldItem[] {
+  if (size < 2) return [];
+  const lead: TemplateFieldItem[] = [
+    ...fields.filter((f) => f.section === "partyB" && !isConsortiumKey(f.key)),
+    { key: SHARE_KEY, label: "Phần việc, tỷ lệ đảm nhận", section: "partyB" },
+  ];
+  const added: TemplateFieldItem[] = [
+    ...CONSORTIUM_HEAD.map(([key, label]): TemplateFieldItem => ({ key, label, section: "partyB" })),
+    lead[lead.length - 1],
+  ];
+  for (let n = 2; n <= Math.min(size, MAX_CONSORTIUM_MEMBERS); n++) {
+    added.push(...lead.map((f) => ({ ...f, key: `${f.key}${n}`, label: `${f.label.replace(/ Bên B$| \(Bên B\)$/, "")} (thành viên ${n})` })));
+  }
+  return added;
+}
+
 /** Trường nội dung dài: nhập bằng ô nhiều dòng, in thành từng dòng dưới nhãn. */
 export const LONG_TEXT_FIELDS: ReadonlySet<string> = new Set([
   "pham_vi_cong_viec",
@@ -1159,79 +1376,223 @@ export const CONTRACT_PRICE_TYPES = [
   "Hình thức giá khác",
 ];
 
-/**
- * Tự động tạo văn bản hợp đồng hoàn chỉnh, đúng trình tự pháp lý Việt Nam
- * từ Căn cứ, danh sách trường (Bên A, Bên B, Nội dung giao dịch) và các Điều khoản.
- */
-export function buildFormattedContractFromBlueprint(bp: {
+const COVER_START = "[BÌA]";
+const COVER_END = "[HẾT BÌA]";
+const COVER_DATE = "[NGÀY] ";
+const COVER_NUMBER = "[SỐ]";
+const CONSORTIUM_SUFFIX = " (LIÊN DANH)";
+const PARTS = ["THÔNG TIN GIAO DỊCH", "CÁC CĂN CỨ GIAO KẾT HỢP ĐỒNG", "ĐIỀU KIỆN CHUNG CỦA HỢP ĐỒNG", "ĐIỀU KIỆN CỤ THỂ CỦA HỢP ĐỒNG"];
+
+// Dòng đánh dấu khối chữ ký liên danh; backend đọc để dựng ô ký, không in ra như chữ thường.
+const SIGN_EACH = "[CHỮ KÝ] RIÊNG";
+const SIGN_JOINT = "[CHỮ KÝ] CHUNG";
+const SIGN_NAME = "[LIÊN DANH] ";
+const SIGN_MEMBER = "[THÀNH VIÊN] ";
+const isSignatureMarker = (line: string) =>
+  line === SIGN_EACH || line === SIGN_JOINT || line.startsWith(SIGN_NAME) || line.startsWith(SIGN_MEMBER);
+
+/** Số công ty tối đa khi mỗi công ty ký riêng: hệ thống cho 6 người ký, gồm cả Bên A. */
+export const MAX_SEPARATE_SIGNERS = 5;
+
+/** Khối chữ ký liên danh ghi trong nội dung; hợp đồng hai bên trả về null. */
+export function consortiumSignature(content: string): { joint: boolean; name: string; members: string[] } | null {
+  const lines = content.replace(/\r\n/g, "\n").split("\n");
+  const name = lines.find((l) => l.startsWith(SIGN_NAME));
+  if (name === undefined) return null;
+  return {
+    joint: lines.includes(SIGN_JOINT),
+    name: name.slice(SIGN_NAME.length),
+    members: lines.filter((l) => l.startsWith(SIGN_MEMBER)).map((l) => l.slice(SIGN_MEMBER.length)),
+  };
+}
+
+/** Tách trang bìa khỏi phần thân; mẫu không có bìa trả về cover = null. */
+export function splitCover(content: string): { cover: string[] | null; body: string } {
+  const lines = content.replace(/\r\n/g, "\n").split("\n").filter((l) => !isSignatureMarker(l));
+  const start = lines.indexOf(COVER_START);
+  const end = lines.indexOf(COVER_END);
+  // Dòng "[KHUNG] …" chỉ để mở lại khung tự dựng, không thuộc nội dung hợp đồng.
+  if (start < 0 || end < start) return { cover: null, body: lines.filter((l) => !l.startsWith("[KHUNG]")).join("\n") };
+  return { cover: lines.slice(start + 1, end), body: lines.slice(end + 1).join("\n").trim() };
+}
+
+/** Một dòng bìa như sẽ in ra: chèn ngày lập và chỗ cấp số hợp đồng (PDF do backend điền). */
+export function coverLineText(line: string, today: Date): { text: string; kind: "date" | "number" | "text" } {
+  if (line.startsWith(COVER_DATE)) {
+    return {
+      text: `${line.slice(COVER_DATE.length)}, ngày ${today.getDate()} tháng ${today.getMonth() + 1} năm ${today.getFullYear()}`,
+      kind: "date",
+    };
+  }
+  if (line === COVER_NUMBER) return { text: "Số: (hệ thống cấp khi tạo hợp đồng)", kind: "number" };
+  return { text: line, kind: "text" };
+}
+
+/** Kiểu trình bày của một dòng thân hợp đồng, dùng chung cho các bản xem trước. */
+export function contractLineKind(line: string): "part" | "heading" | "sub" | "text" {
+  const t = line.trim();
+  if (/^PHẦN\s+\d/.test(t)) return "part";
+  if (/^(ĐIỀU\s+\d+|I+\.)/i.test(t) || /^[12]\.\s+[^a-zà-ỹ{]+$/.test(t)) return "heading";
+  if (/^(\d+\.){3,}\s/.test(t)) return "sub";
+  return "text";
+}
+
+/** Đánh số nội dung một điều: dòng thường là khoản n.k, dòng bắt đầu bằng "> " là mục con n.k.j. */
+function numberClauseBody(article: number, body: string): string[] {
+  let k = 0;
+  let j = 0;
+  return body
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      if (line.startsWith("> ") && k > 0) return `${article}.${k}.${++j}. ${line.slice(2)}`;
+      k++;
+      j = 0;
+      return `${article}.${k}. ${line.replace(/^> /, "")}`;
+    });
+}
+
+interface BlueprintInput {
   name: string;
   legalBasis?: string[];
   partyATitle: string;
   partyBTitle: string;
   fields: TemplateFieldItem[];
   clauses: TemplateClauseItem[];
-}): string {
-  const partyAFields = bp.fields.filter((f) => f.section === "partyA");
-  const partyBFields = bp.fields.filter((f) => f.section === "partyB");
-  const transactionFields = bp.fields.filter((f) => f.section === "transaction");
+  /** Liên danh ký chung (công ty đứng đầu ký thay); mặc định mỗi công ty ký riêng. */
+  jointSignature?: boolean;
+}
 
+/**
+ * Dựng văn bản hợp đồng từ cấu trúc mẫu. Hợp đồng: bìa và 4 phần; phụ lục, biên bản: bố cục ngắn.
+ * Cả hai đều đánh số nhiều cấp, không dùng gạch đầu dòng.
+ */
+export function buildFormattedContractFromBlueprint(bp: BlueprintInput): string {
   // Cập nhật từ điển nhãn để màn hình Soạn hợp đồng hiển thị đúng tên tiếng Việt người dùng vừa đặt
   for (const f of bp.fields) {
     VARIABLE_LABELS[f.key] = f.label;
   }
 
-  const lines: string[] = [
-    "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM",
-    "Độc lập - Tự do - Hạnh phúc",
-    "",
-    (bp.name || "HỢP ĐỒNG GIAO DỊCH").trim().toUpperCase(),
+  const partyA = bp.fields.filter((f) => f.section === "partyA");
+  const partyB = bp.fields.filter((f) => f.section === "partyB");
+  const transaction = bp.fields.filter((f) => f.section === "transaction");
+  const basis = (bp.legalBasis ?? []).map((b) => b.trim()).filter(Boolean);
+  const title = (bp.name || "HỢP ĐỒNG GIAO DỊCH").trim().toUpperCase();
+  const list = (prefix: string, fields: TemplateFieldItem[]) => fields.map((f, i) => `${prefix}.${i + 1}. ${f.label}: {{${f.key}}}`);
+  const clauseLines = (clause: TemplateClauseItem, article: number) => [
+    ...(clause.title.trim() ? [clause.title.trim().toUpperCase()] : []),
+    ...numberClauseBody(article, clause.body),
     "",
   ];
+  const lines: string[] = ["CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM", "Độc lập - Tự do - Hạnh phúc", ""];
 
-  const basis = (bp.legalBasis ?? []).map((b) => b.trim()).filter(Boolean);
-  if (basis.length > 0) {
-    basis.forEach((b, i) => lines.push(`Căn cứ ${b}${i === basis.length - 1 ? "." : ";"}`));
-    lines.push("");
+  if (!isContractDocument(bp.name)) {
+    lines.push(title, "");
+    if (basis.length > 0) {
+      basis.forEach((b, i) => lines.push(`Căn cứ ${b}${i === basis.length - 1 ? "." : ";"}`));
+      lines.push("");
+    }
+    const sections: [string, string, TemplateFieldItem[]][] = [
+      ["I", bp.partyATitle, partyA],
+      ["II", bp.partyBTitle, partyB],
+      ["III", "THÔNG TIN GIAO DỊCH & ĐỐI TƯỢNG HỢP ĐỒNG", transaction],
+    ];
+    for (const [roman, heading, fields] of sections) {
+      if (fields.length === 0) continue;
+      lines.push(`${roman}. ${heading.trim().toUpperCase()}:`);
+      fields.forEach((f, i) => lines.push(`${i + 1}. ${f.label}: {{${f.key}}}`));
+      lines.push("");
+    }
+    lines.push("Sau khi bàn bạc, hai bên thống nhất ký kết với các điều khoản cụ thể sau đây:", "");
+    bp.clauses.forEach((c, i) => lines.push(...clauseLines(c, i + 1)));
+    return lines.join("\n").trim();
   }
 
-  if (partyAFields.length > 0) {
-    lines.push(`I. ${bp.partyATitle.trim().toUpperCase()}:`);
-    for (const f of partyAFields) {
-      lines.push(`- ${f.label}: {{${f.key}}}`);
+  const has = (key: string) => bp.fields.some((f) => f.key === key);
+  const members = consortiumSize(bp.fields);
+  const memberFields = (n: number) =>
+    partyB.filter((f) => memberOfKey(f.key) === n && !CONSORTIUM_HEAD.some(([k]) => k === f.key));
+
+  // Bìa
+  lines.push(COVER_START);
+  if (has("dia_diem_giao_ket")) lines.push(`${COVER_DATE}{{dia_diem_giao_ket}}`);
+  lines.push(title, COVER_NUMBER);
+  if (has("ten_goi_thau")) lines.push("Gói thầu: {{ten_goi_thau}}");
+  if (has("ten_cong_trinh")) lines.push("Thuộc dự án/công trình: {{ten_cong_trinh}}");
+  if (has("ten_ben_a") && has("ten_ben_b")) {
+    lines.push("GIỮA", "{{ten_ben_a}}", "VÀ");
+    if (members === 0) lines.push("{{ten_ben_b}}");
+    else {
+      lines.push("LIÊN DANH {{ten_lien_danh_ben_b}} GỒM:", "{{ten_ben_b}} (thành viên đứng đầu liên danh)");
+      for (let n = 2; n <= members; n++) if (has(`ten_ben_b${n}`)) lines.push(`{{ten_ben_b${n}}}`);
     }
-    lines.push("");
+  }
+  lines.push(COVER_END, "");
+
+  // Phần 1
+  lines.push(`PHẦN 1. ${PARTS[0]}`, `1. ${bp.partyATitle.trim().toUpperCase()}`, ...list("1", partyA));
+  lines.push(`2. ${bp.partyBTitle.trim().toUpperCase()}${members ? CONSORTIUM_SUFFIX : ""}`);
+  if (members === 0) lines.push(...list("2", partyB));
+  else {
+    const head = partyB.filter((f) => CONSORTIUM_HEAD.some(([k]) => k === f.key));
+    lines.push(...list("2", head));
+    let item = head.length;
+    for (let n = 1; n <= members; n++) {
+      const fields = memberFields(n);
+      if (fields.length === 0) continue;
+      item++;
+      lines.push(`2.${item}. ${n === 1 ? "Thành viên đứng đầu liên danh" : `Thành viên ${n} của liên danh`}`, ...list(`2.${item}`, fields));
+    }
   }
 
-  if (partyBFields.length > 0) {
-    lines.push(`II. ${bp.partyBTitle.trim().toUpperCase()}:`);
-    for (const f of partyBFields) {
-      lines.push(`- ${f.label}: {{${f.key}}}`);
-    }
-    lines.push("");
+  // Phần 2
+  lines.push("", `PHẦN 2. ${PARTS[1]}`);
+  basis.forEach((b, i) => lines.push(`${i + 1}. Căn cứ ${b}${i === basis.length - 1 ? "." : ";"}`));
+
+  // Phần 3
+  lines.push("", `PHẦN 3. ${PARTS[2]}`);
+  bp.clauses.forEach((c, i) => lines.push(...clauseLines(c, i + 1)));
+
+  // Phần 4: ô cần điền xếp dưới đúng số điều đang có ở Phần 3
+  lines.push(`PHẦN 4. ${PARTS[3]}`);
+  const groups = new Map<number, { heading: string; fields: TemplateFieldItem[] }>();
+  for (const f of transaction) {
+    const article = resolveFieldArticle(f, bp.clauses);
+    const matchedClause = bp.clauses[article - 1];
+    const standard = STANDARD_ARTICLES[article - 1] ?? "ĐIỀU KHOẢN CỤ THỂ";
+    const heading = matchedClause
+      ? matchedClause.title.trim().toUpperCase()
+      : `ĐIỀU ${article}. ${standard}`;
+    const group = groups.get(article) ?? {
+      heading,
+      fields: [],
+    };
+    group.fields.push(f);
+    groups.set(article, group);
+  }
+  for (const [article, group] of [...groups].sort((a, b) => a[0] - b[0])) {
+    lines.push(group.heading, ...list(String(article), group.fields), "");
   }
 
-  if (transactionFields.length > 0) {
-    lines.push("III. THÔNG TIN GIAO DỊCH & ĐỐI TƯỢNG HỢP ĐỒNG:");
-    for (const f of transactionFields) {
-      lines.push(`- ${f.label}: {{${f.key}}}`);
+  if (members > 0 && has("ten_lien_danh_ben_b")) {
+    lines.push(bp.jointSignature ? SIGN_JOINT : SIGN_EACH, `${SIGN_NAME}{{ten_lien_danh_ben_b}}`);
+    for (let n = 1; n <= members; n++) {
+      const key = n === 1 ? "ten_ben_b" : `ten_ben_b${n}`;
+      if (has(key)) lines.push(`${SIGN_MEMBER}{{${key}}}`);
     }
-    lines.push("");
-  }
-
-  lines.push("Sau khi bàn bạc, hai bên thống nhất ký kết với các điều khoản cụ thể sau đây:");
-  lines.push("");
-
-  for (const clause of bp.clauses) {
-    if (clause.title.trim()) {
-      lines.push(clause.title.trim().toUpperCase());
-    }
-    if (clause.body.trim()) {
-      lines.push(clause.body.trim());
-    }
-    lines.push("");
   }
 
   return lines.join("\n").trim();
+}
+
+export function resolveFieldArticle(f: TemplateFieldItem, clauses: TemplateClauseItem[]): number {
+  if (f.article && f.article >= 1) {
+    return clauses.length > 0 ? Math.min(f.article, clauses.length) : f.article;
+  }
+  const standard = STANDARD_ARTICLES[articleOfField(f.key) - 1];
+  const index = clauses.findIndex((c) => c.title.toUpperCase().endsWith(standard));
+  return index >= 0 ? index + 1 : articleOfField(f.key);
 }
 
 /**
@@ -1244,13 +1605,18 @@ export function parseTemplateIntoBlueprint(name: string, rawContent: string): {
   partyBTitle: string;
   fields: TemplateFieldItem[];
   clauses: TemplateClauseItem[];
+  jointSignature?: boolean;
 } {
-  const vars = detectVariables(rawContent);
+  const { cover, body } = splitCover(rawContent);
+  const outline = cover !== null;
+  // Ô chỉ in lại trên bìa không quyết định thứ tự ô, nên đọc thứ tự từ phần thân trước.
+  const vars = [...new Set([...detectVariables(body), ...detectVariables(rawContent)])];
   const labelMap: Record<string, string> = { ...VARIABLE_LABELS };
+  const lines = body.split(/\r?\n/);
 
-  // Trích xuất nhãn thực tế từ các dòng "- Nhãn: {{key}}" nếu có
-  for (const line of rawContent.split(/\r?\n/)) {
-    const m = line.match(/^\s*[-•]?\s*([^:\n]+?)\s*:\s*\{\{([a-zA-Z0-9_]+)\}\}/);
+  // Trích xuất nhãn thực tế từ các dòng "1.1. Nhãn: {{key}}" (mẫu cũ: "- Nhãn: {{key}}")
+  for (const line of lines) {
+    const m = line.match(/^\s*(?:[-•]|(?:\d+\.)+)?\s*([^:\n]+?)\s*:\s*\{\{([a-zA-Z0-9_]+)\}\}/);
     if (m) {
       const extractedLabel = m[1].trim();
       const varKey = m[2].trim();
@@ -1264,49 +1630,79 @@ export function parseTemplateIntoBlueprint(name: string, rawContent: string): {
   const fields: TemplateFieldItem[] = vars.map((key) => {
     const label = labelMap[key] ?? key.replace(/_/g, " ");
     let section: FieldSection = "transaction";
-    if (key.endsWith("_ben_a") || key.includes("ben_a")) {
+    if (key.includes("ben_a")) {
       section = "partyA";
-    } else if (
-      key.endsWith("_ben_b") ||
-      key.includes("ben_b") ||
-      key.includes("nhan_vien") ||
-      key.includes("doi_tac")
-    ) {
+    } else if (key.includes("ben_b") || key.includes("nhan_vien") || key.includes("doi_tac")) {
       section = "partyB";
     }
     return { key, label, section };
   });
 
-  // Trích xuất Căn cứ (trước Mục I), tiêu đề Mục I/II và các điều khoản ĐIỀU 1, ĐIỀU 2...
+  // Trích xuất Căn cứ, tiêu đề hai bên và các điều khoản ĐIỀU 1, ĐIỀU 2...
   const legalBasis: string[] = [];
   let partyATitle = "ĐẠI DIỆN BÊN A";
   let partyBTitle = "ĐẠI DIỆN BÊN B";
   const clauses: TemplateClauseItem[] = [];
-  const lines = rawContent.split(/\r?\n/);
   let currentClause: TemplateClauseItem | null = null;
   let seenSection = false;
+  let part = 0;
+  let currentPart4Article = 0;
+  const part4ArticleMap: Record<string, number> = {};
 
   for (const line of lines) {
     const trimmed = line.trim();
-    const sectionA = trimmed.match(/^I\.\s+(.+?):?$/);
-    const sectionB = trimmed.match(/^II\.\s+(.+?):?$/);
+    const partHeading = outline ? trimmed.match(/^PHẦN\s+([1-4])\./) : null;
+    if (partHeading) {
+      part = Number(partHeading[1]);
+      continue;
+    }
+    if (outline && part === 1) {
+      const party = trimmed.match(/^([12])\.\s+([^{:]+)$/);
+      if (party?.[1] === "1") partyATitle = party[2];
+      if (party?.[1] === "2") partyBTitle = party[2].replace(CONSORTIUM_SUFFIX, "");
+      continue;
+    }
+    if (outline && part === 4) {
+      const artMatch = trimmed.match(/^ĐIỀU\s+(\d+)/i);
+      if (artMatch) {
+        currentPart4Article = Number(artMatch[1]);
+      } else if (currentPart4Article > 0) {
+        const varMatch = trimmed.match(/\{\{([a-zA-Z0-9_]+)\}\}/);
+        if (varMatch) {
+          part4ArticleMap[varMatch[1]] = currentPart4Article;
+        }
+      }
+      continue;
+    }
+
+    const sectionA = outline ? null : trimmed.match(/^I\.\s+(.+?):?$/);
+    const sectionB = outline ? null : trimmed.match(/^II\.\s+(.+?):?$/);
+    const basisLine = trimmed.match(/^(?:\d+\.\s+)?Căn cứ\s+(.*)$/i);
     if (sectionA) {
       partyATitle = sectionA[1];
       seenSection = true;
     } else if (sectionB) {
       partyBTitle = sectionB[1];
       seenSection = true;
-    } else if (!seenSection && /^Căn cứ\s+/i.test(trimmed)) {
-      legalBasis.push(trimmed.replace(/^Căn cứ\s+/i, "").replace(/[;.]\s*$/, ""));
-    } else if (/^ĐIỀU\s+\d+/i.test(trimmed)) {
+    } else if (basisLine && (outline ? part === 2 : !seenSection)) {
+      legalBasis.push(basisLine[1].replace(/[;.]\s*$/, ""));
+    } else if (/^ĐIỀU\s+\d+/i.test(trimmed) && (!outline || part === 3)) {
       seenSection = true;
       if (currentClause) clauses.push(currentClause);
       currentClause = { title: trimmed, body: "" };
     } else if (currentClause && trimmed && !trimmed.includes("{{")) {
-      currentClause.body = currentClause.body ? `${currentClause.body}\n${trimmed}` : trimmed;
+      // Bỏ số khoản tự đánh; mục con (3 cấp số) giữ dấu "> " để đánh số lại đúng cấp.
+      const text = trimmed.replace(/^(\d+\.){3,}\s+/, "> ").replace(/^(\d+\.){2}\s+/, "");
+      currentClause.body = currentClause.body ? `${currentClause.body}\n${text}` : text;
     }
   }
   if (currentClause) clauses.push(currentClause);
+
+  for (const f of fields) {
+    if (f.section === "transaction" && part4ArticleMap[f.key]) {
+      f.article = part4ArticleMap[f.key];
+    }
+  }
 
   if (clauses.length === 0) {
     clauses.push(
@@ -1327,6 +1723,7 @@ export function parseTemplateIntoBlueprint(name: string, rawContent: string): {
     partyBTitle,
     fields,
     clauses,
+    ...(consortiumSignature(rawContent)?.joint ? { jointSignature: true } : {}),
   };
 }
 

@@ -78,12 +78,11 @@ function AppLayoutShell({
   }, [router]);
 
   const currentRole: TenantRole =
-    user?.tenants?.find((t) => t.id === selectedTenantId)?.role ?? "Employee";
+    user?.tenants?.find((t) => t.id === selectedTenantId)?.role ?? "TenantOwner";
 
   const activeTenantInfo =
     user?.tenants?.find((t) => t.id === selectedTenantId) ?? user?.tenants?.[0];
 
-  // Navigation M1 + M2 + M3 (Mô hình 1 tài khoản = 1 doanh nghiệp duy nhất):
   const nav: ShellNavItem[] = [
     { href: "/app", label: "Tổng quan", icon: LayoutDashboard, exact: true },
     { href: "/app/contracts", label: "Hợp đồng", icon: FileText },
@@ -141,7 +140,7 @@ function AppLayoutShell({
                 {activeTenantInfo?.name ?? "Doanh nghiệp"}
               </p>
               <p className="text-[10px] text-slate-500 font-semibold truncate leading-tight">
-                {TENANT_ROLE_LABELS[currentRole] ?? "Chủ doanh nghiệp"}
+                {TENANT_ROLE_LABELS[currentRole] ?? "Quản lý tài khoản"}
               </p>
             </div>
           </div>

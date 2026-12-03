@@ -17,6 +17,8 @@ export interface DialogProps {
   size?: DialogSize;
   /** Chặn đóng hộp thoại khi đang xử lý tác vụ bất đồng bộ quan trọng. */
   preventClose?: boolean;
+  /** Mở toàn màn hình trên thiết bị di động (< sm) để tối ưu không gian thao tác. */
+  fullScreenOnMobile?: boolean;
   className?: string;
 }
 
@@ -36,6 +38,7 @@ export function Dialog({
   footer,
   size = "md",
   preventClose = false,
+  fullScreenOnMobile = false,
   className = "",
 }: DialogProps) {
   const mounted = React.useSyncExternalStore(
@@ -125,7 +128,10 @@ export function Dialog({
 
   const dialogContent = (
     <div
-      className="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 backdrop-blur-sm motion-safe:animate-fade-in p-4 sm:p-6"
+      className={cn(
+        "fixed inset-0 z-50 overflow-y-auto bg-overlay motion-safe:animate-fade-in",
+        fullScreenOnMobile ? "p-0 sm:p-6" : "p-4 sm:p-6",
+      )}
       onMouseDown={handleBackdropMouseDown}
     >
       <div className="flex min-h-full justify-center">
@@ -138,15 +144,23 @@ export function Dialog({
           tabIndex={-1}
           onMouseDown={(e) => e.stopPropagation()}
           className={cn(
-            "w-full my-auto flex flex-col rounded-2xl bg-surface border border-line shadow-2xl overflow-hidden motion-safe:animate-pop-in focus:outline-none",
-            "max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)] ring-1 ring-black/5",
+            "w-full my-auto flex flex-col bg-surface border border-line shadow-dialog overflow-hidden motion-safe:animate-fade-in focus:outline-none",
+            "",
+            fullScreenOnMobile
+              ? "min-h-[100dvh] max-h-[100dvh] rounded-none sm:min-h-0 sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl"
+              : "rounded-2xl max-h-[calc(100dvh-2rem)] sm:max-h-[calc(100dvh-3rem)]",
             dialogSizes[size],
             className,
           )}
         >
-          <div className="flex items-start justify-between gap-4 px-6 py-4 bg-strip/80 backdrop-blur-xs border-b border-line shrink-0">
+          <div
+            className={cn(
+              "flex items-start justify-between gap-4 bg-surface border-b border-line shrink-0",
+              fullScreenOnMobile ? "px-4 py-3 sm:px-6 sm:py-4" : "px-6 py-4",
+            )}
+          >
             <div className="min-w-0">
-              <h2 id={titleId} className="text-base font-bold tracking-tight text-fg truncate">
+              <h2 id={titleId} className="text-base font-semibold text-fg truncate">
                 {title}
               </h2>
               {description && (
@@ -160,19 +174,27 @@ export function Dialog({
               disabled={preventClose}
               onClick={() => !preventClose && onClose()}
               aria-label="Đóng hộp thoại"
-              className="inline-flex items-center justify-center w-8 h-8 rounded-full text-muted hover:bg-selected hover:text-fg hover:rotate-90 transition-all duration-200 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+              className="inline-flex items-center justify-center w-8 h-8 rounded text-muted hover:bg-page hover:text-fg cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
             >
               <X className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
           <div
             ref={bodyRef}
-            className="px-6 py-5 overflow-y-auto min-h-0 flex-1 overscroll-contain"
+            className={cn(
+              "overflow-y-auto min-h-0 flex-1 overscroll-contain",
+              fullScreenOnMobile ? "px-4 py-4 sm:px-6 sm:py-5" : "px-6 py-5",
+            )}
           >
             {children}
           </div>
           {footer && (
-            <div className="flex flex-wrap justify-end gap-2.5 px-6 py-4 bg-strip/60 border-t border-line shrink-0">
+            <div
+              className={cn(
+                "flex flex-wrap justify-end gap-2.5 bg-strip/60 border-t border-line shrink-0",
+                fullScreenOnMobile ? "px-4 py-3 sm:px-6 sm:py-4" : "px-6 py-4",
+              )}
+            >
               {footer}
             </div>
           )}

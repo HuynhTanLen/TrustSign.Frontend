@@ -6,7 +6,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   FileText,
   Plus,
-  RotateCcw,
   Search,
   X,
 } from "lucide-react";
@@ -42,6 +41,7 @@ export default function ContractsListPage() {
   const statusParam = (searchParams.get("status") ?? "") as ContractStatus | "";
   const [draftSearch, setDraftSearch] = React.useState(query);
 
+
   const {
     data,
     error,
@@ -74,11 +74,6 @@ export default function ContractsListPage() {
   const handleTabChange = (newTabId: string) => {
     const target = FILTER_TABS.find((t) => t.id === newTabId);
     setFilters({ status: target?.status ?? "" });
-  };
-
-  const clearAllFilters = () => {
-    setDraftSearch("");
-    router.replace(pathname);
   };
 
   const isFiltered = Boolean(query || statusParam);
@@ -148,17 +143,6 @@ export default function ContractsListPage() {
         </form>
 
         <div className="flex items-center gap-2 self-end sm:self-center text-xs text-muted">
-          {isFiltered && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              leftIcon={<RotateCcw className="w-3.5 h-3.5" />}
-              onClick={clearAllFilters}
-            >
-              Xóa bộ lọc
-            </Button>
-          )}
           <span>
             Tổng: <strong>{data?.length ?? 0}</strong> hợp đồng
           </span>
@@ -182,8 +166,6 @@ export default function ContractsListPage() {
                   <EmptyState
                     title="Không tìm thấy hợp đồng phù hợp"
                     description="Thử đổi từ khóa tìm kiếm hoặc chọn tab trạng thái khác."
-                    actionLabel="Xóa bộ lọc hiện tại"
-                    onAction={clearAllFilters}
                   />
                 ) : (
                   <EmptyState

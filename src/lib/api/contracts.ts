@@ -65,6 +65,8 @@ export interface ContractDetail extends ContractListItem {
   events: ContractEvent[];
   /** Short-lived URL of the current PDF, if one exists. */
   documentUrl: string | null;
+  /** Giá trị hợp đồng (đồng) khai lúc gửi ký. */
+  contractValue?: number | null;
 }
 
 export interface ContractListQuery {
@@ -153,9 +155,12 @@ export const contractsApi = {
     return apiFetch<void>(`/api/contracts/${encodeURIComponent(id)}/cancel`, { method: "POST" });
   },
 
-  /** Tạo bản Nháp từ mẫu kèm người nhận trong một lần gọi: người nhận sai thì backend không lưu gì. */
+  /**
+   * Tạo bản Nháp từ mẫu kèm người nhận trong một lần gọi: người nhận sai thì backend không lưu gì.
+   * `content` là nội dung soạn một lần (mẫu trong kho hoặc mẫu đã chỉnh), không được lưu thành mẫu doanh nghiệp.
+   */
   createFromTemplate(
-    templateId: string,
+    source: { templateId: string } | { content: string },
     title: string,
     values: Record<string, string>,
     signers: NewSigner[],
@@ -163,8 +168,16 @@ export const contractsApi = {
     if (USE_MOCK) return mockResponse({ contractId: mockDb.contractDetails[0].id });
     return apiFetch(`/api/contracts/from-template`, {
       method: "POST",
-      body: JSON.stringify({ templateId, title, values, signers: toSignerPayload(signers) }),
+      body: JSON.stringify({ ...source, title, values, signers: toSignerPayload(signers) }),
     });
+  },
+
+  /** Kiểm PDF ngay khi chọn, không lưu gì. File không dùng được thì ném ApiError kèm mã lỗi. */
+  checkUpload(file: File): Promise<void> {
+    if (USE_MOCK) return mockResponse(undefined);
+    const body = new FormData();
+    body.append("file", file);
+    return apiFetch<void>(`/api/contracts/upload/check`, { method: "POST", body });
   },
 
   /** Tạo bản Nháp từ PDF tải lên (≤ 10 MB) kèm người nhận trong một lần gọi. */
@@ -185,11 +198,12 @@ export const contractsApi = {
     });
   },
 
-  send(id: string, dueAt: string): Promise<void> {
+  /** contractValue: giá trị hợp đồng (đồng), bắt buộc khi doanh nghiệp có quy tắc duyệt theo ngưỡng. */
+  send(id: string, dueAt: string, contractValue?: number | null): Promise<void> {
     if (USE_MOCK) return mockResponse(undefined);
     return apiFetch<void>(`/api/contracts/${encodeURIComponent(id)}/send`, {
       method: "POST",
-      body: JSON.stringify({ dueAt }),
+      body: JSON.stringify({ dueAt, contractValue: contractValue ?? null }),
     });
   },
 };
