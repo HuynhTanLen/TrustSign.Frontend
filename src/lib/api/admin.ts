@@ -112,7 +112,7 @@ export interface CertificateAuthorityInfo {
   algorithm: string;
 }
 
-export const ROOT_CA_URL = `${API_URL}/api/pki/root-ca`;
+export const ROOT_CA_URL = `${API_URL}/api/pki/root-ca.cer`;
 
 function setLock<T extends { isLocked: boolean; lockReason: string | null }>(item: T | undefined, reason: string | null) {
   if (item) {

@@ -14,6 +14,7 @@ import { useToast } from "@/components/ui/toast";
 import { AppShell, UserMenu, menuItemClass, type ShellNavItem } from "@/components/app-shell";
 import {
   ArrowLeftRight,
+  Award,
   LayoutDashboard,
   LogOut,
   Package,
@@ -101,6 +102,7 @@ function AdminLayoutShell({
     { href: "/admin/users", label: "Người dùng", icon: Users },
     { href: "/admin/plans", label: "Gói dịch vụ", icon: Package },
     { href: "/admin/ekyc", label: "Xác minh eKYC", icon: ScanFace },
+    { href: "/admin/certificates", label: "Chứng thư số", icon: Award },
   ];
 
   if (isInitializing) {
